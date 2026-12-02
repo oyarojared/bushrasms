@@ -316,7 +316,7 @@ current_user) }} {% endblock %} {% block main_content %}
     max-width: 100%;
     overflow-x: clip;
     overscroll-behavior-x: none;
-    padding-bottom: 4.75rem;
+    padding-bottom: 2.4rem;
   }
 
   .main-content:has(.teacher-portal-page) {
@@ -770,12 +770,14 @@ current_user) }} {% endblock %} {% block main_content %}
 
   .teacher-mobile-actions {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-    z-index: 1035;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 1025;
     display: flex;
-    gap: 8px;
+    gap: 0;
+    background: #fff;
+    border-top: 1px solid #f0d4d4;
   }
 
   .teacher-mobile-cta {
@@ -783,22 +785,28 @@ current_user) }} {% endblock %} {% block main_content %}
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
-    min-height: 46px;
-    border-radius: 12px;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0 8px;
+    border-radius: 0;
     background: #ff7979;
     color: #fff;
-    font-size: 0.88rem;
-    font-weight: 700;
+    font-size: 0.75rem;
+    font-weight: 600;
     text-decoration: none;
-    box-shadow: 0 8px 24px rgba(255, 121, 121, 0.35);
+    box-shadow: none;
+  }
+
+  .teacher-mobile-cta i {
+    font-size: 0.85rem;
   }
 
   .teacher-mobile-cta-secondary {
     background: #fff !important;
-    color: #c95f5f !important;
-    border: 1px solid #ffb3b3;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    color: #b45353 !important;
+    border: 0;
+    border-right: 1px solid #f0d4d4;
+    box-shadow: none;
   }
 
   .teacher-mobile-cta:hover,
@@ -815,7 +823,7 @@ current_user) }} {% endblock %} {% block main_content %}
 
   @media (max-width: 767.98px) {
     .teacher-portal-page {
-      padding-bottom: 5.5rem;
+      padding-bottom: 2.6rem;
     }
 
     .teacher-hero-body {
