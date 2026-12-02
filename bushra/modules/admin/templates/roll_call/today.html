@@ -1,0 +1,354 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import render_flash_messages, sidebar %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='roll_call.css', v=30) }}" />
+{% endblock %}
+
+{% block side_nav %}
+{{ sidebar("Roll Call", current_user) }}
+{% endblock %}
+
+{% block main_content %}
+{{ render_flash_messages() }}
+
+<div class="rc-page">
+  <div class="app-page-title">
+    <div class="app-page-title-icon">
+      <i class="bi bi-clipboard-check"></i>
+    </div>
+    <div class="app-page-title-content">
+      <h6 class="app-page-title-heading">Today's roll call</h6>
+      <span class="app-page-title-subtitle">
+        Absent, sick, and permitted learners for the day
+      </span>
+    </div>
+  </div>
+
+  {% include "roll_call/_nav.html" %}
+  {% include "roll_call/_scope.html" %}
+
+  <p class="rc-class-name">{% if date_iso == today_iso %}Today · {% endif %}{{ date_label }}</p>
+
+  {% if board.expected %}
+  <div class="rc-coverage">
+    <div class="rc-coverage-meta">
+      <span>Registers saved</span>
+      <strong>{{ board.opened }} of {{ board.expected }}</strong>
+    </div>
+    <div class="rc-coverage-track" aria-hidden="true">
+      <span style="width: {{ (board.opened * 100 / board.expected)|round }}%"></span>
+    </div>
+  </div>
+  {% else %}
+  <p class="rc-meta">No roll call is scheduled for {{ weekday_label }}.</p>
+  {% endif %}
+
+  {% if board.summary.grades %}
+  <section class="rc-panel rc-today-summary" aria-label="School totals">
+    <div class="rc-school">
+      <span class="rc-school-label">Whole school</span>
+      {% for status in board.summary.statuses %}
+      <span class="rc-school-stat is-{{ status.tone }}">
+        <strong>{{ board.summary.school[status.name] }}</strong>
+        {{ status.name }}
+      </span>
+      {% endfor %}
+    </div>
+    <p class="rc-meta rc-count-note">
+      Each learner is counted once for a status, even when that status is marked in more than one session. Late is not included.
+    </p>
+
+    <div class="rc-summary-grid">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle rc-grades mb-0">
+          <thead>
+            <tr>
+              <th>Grade</th>
+              {% for status in board.summary.statuses %}
+              <th class="text-center">{{ status.name }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for grade in board.summary.grades %}
+            <tr>
+              <td class="rc-grade-name">{{ grade.grade }}</td>
+              {% for status in board.summary.statuses %}
+              <td class="text-center{% if grade.counts[status.name] == 0 %} is-zero{% endif %}">{{ grade.counts[status.name] }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+            <tr class="rc-grades-total">
+              <td class="rc-grade-name">Whole school</td>
+              {% for status in board.summary.statuses %}
+              <td class="text-center">{{ board.summary.school[status.name] }}</td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rc-chart-card">
+        <h6>By grade</h6>
+        <div class="rc-chart">
+          <canvas id="rcTodayChart" aria-label="Absent, sick, and permitted learners by grade"></canvas>
+        </div>
+      </div>
+    </div>
+    <script id="rcTodayData" type="application/json">{{ board.summary|tojson }}</script>
+  </section>
+  {% endif %}
+
+  <section class="rc-panel">
+    {% set absent_total = namespace(count=0) %}
+    {% for status in board.summary.statuses %}
+      {% if status.tone == "absent" %}
+        {% set absent_total.count = board.summary.school[status.name] %}
+      {% endif %}
+    {% endfor %}
+    <div class="rc-section-head">
+      <h6>{% if date_iso == today_iso %}Learners who missed school today{% else %}Learners who missed school{% endif %}</h6>
+      <span class="rc-missed-total">{{ absent_total.count }} absent</span>
+    </div>
+    {% if board.groups %}
+    <div class="accordion rc-missed-acc" id="rcMissedAcc">
+      {% for group in board.groups %}
+      {% set stream_names = [] %}
+      {% for row in group.rows %}
+        {% if row.stream and row.stream not in stream_names %}
+          {% set _ = stream_names.append(row.stream) %}
+        {% endif %}
+      {% endfor %}
+      <div class="accordion-item">
+        <h3 class="accordion-header" id="rcMissedH{{ loop.index }}">
+          <button
+            class="accordion-button collapsed"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#rcMissedP{{ loop.index }}"
+            aria-expanded="false"
+            aria-controls="rcMissedP{{ loop.index }}"
+          >
+            <span>{{ group.grade }}{% if stream_names|length == 1 %} {{ stream_names[0] }}{% endif %}</span>
+            <span class="rc-acc-count">{{ group.rows|length }}</span>
+          </button>
+        </h3>
+        <div
+          id="rcMissedP{{ loop.index }}"
+          class="accordion-collapse collapse"
+          aria-labelledby="rcMissedH{{ loop.index }}"
+          data-bs-parent="#rcMissedAcc"
+        >
+          <div class="accordion-body" data-missed-page>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle rc-missed mb-0">
+                <thead>
+                  <tr>
+                    <th class="rc-num">#</th>
+                    <th>Adm</th>
+                    <th>Learner</th>
+                    {% if stream_names|length > 1 %}<th>Stream</th>{% endif %}
+                    <th>Session</th>
+                    <th>Status</th>
+                    <th>Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in group.rows %}
+                  <tr class="rc-missed-row">
+                    <td class="rc-num">{{ loop.index }}</td>
+                    <td>{{ row.admission_number or "—" }}</td>
+                    <td><a class="rc-person" href="{{ row.url }}">{{ row.fullname|upper }}</a></td>
+                    {% if stream_names|length > 1 %}<td>{{ row.stream or "—" }}</td>{% endif %}
+                    <td class="rc-sessions">{{ row.session_name }}</td>
+                    <td class="rc-status-cell">
+                      {% for status in row.statuses %}
+                      <span class="rc-status-chip is-{{ status.tone }}">{{ status.name }}</span>
+                      {% endfor %}
+                    </td>
+                    <td class="rc-note">{{ row.note or "—" }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="rc-pager"{% if group.rows|length <= 20 %} hidden{% endif %}>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-page="prev">Previous</button>
+              <span data-page-label></span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-page="next">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="rc-meta">No learners missed school in the registers saved for this day.</p>
+    {% endif %}
+  </section>
+
+  <section class="rc-panel">
+    <h6>Not marked</h6>
+    {% if board.waiting %}
+    <div class="rc-wait-grid">
+      {% for group in board.waiting %}
+      <article class="rc-wait-card">
+        <h3>{{ group.grade }}</h3>
+        <ul>
+          {% for row in group.rows %}
+          <li>
+            <a href="{{ row.url }}">{% if row.stream %}{{ row.stream }} · {% endif %}{{ row.session_name }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    </div>
+    {% elif board.expected %}
+    <p class="rc-meta">Every scheduled register for this day has been saved.</p>
+    {% else %}
+    <p class="rc-meta">Nothing is waiting on this day.</p>
+    {% endif %}
+  </section>
+
+  {% if board.saved %}
+  <section class="rc-panel">
+    <h6>Saved registers</h6>
+    <div class="rc-table-wrap">
+      <table class="rc-table rc-saved">
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Session</th>
+            <th>Present</th>
+            <th>Not present</th>
+            <th>Saved by</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for group in board.saved %}
+          <tr class="rc-grade-break">
+            <th colspan="5">{{ group.grade }}</th>
+          </tr>
+          {% for row in group.rows %}
+          <tr>
+            <td><a class="rc-person" href="{{ row.url }}">{{ row.class_label }}</a></td>
+            <td>{{ row.session_name }}{% if row.locked %} · Locked{% endif %}</td>
+            <td>{{ row.present }}</td>
+            <td>{{ row.out }}</td>
+            <td>{{ row.teacher or "—" }}</td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+<script>
+  (function () {
+    const node = document.getElementById("rcTodayData");
+    const canvas = document.getElementById("rcTodayChart");
+    if (!node || !canvas || typeof Chart === "undefined") {
+      return;
+    }
+    const summary = JSON.parse(node.textContent || "{}");
+    const grades = summary.grades || [];
+    const statuses = summary.statuses || [];
+    if (!grades.length || !statuses.length) {
+      return;
+    }
+    const plot = canvas.parentElement;
+    const narrow = plot.clientWidth < 520;
+    plot.style.height = narrow ? "240px" : "280px";
+    new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: grades.map(function (grade) { return grade.grade; }),
+        datasets: statuses.map(function (status) {
+          return {
+            label: status.name,
+            data: grades.map(function (grade) { return grade.counts[status.name] || 0; }),
+            backgroundColor: status.color,
+            borderRadius: 4,
+            maxBarThickness: narrow ? 18 : 32,
+          };
+        }),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 10, boxHeight: 10, font: { size: 12 } },
+          },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              autoSkip: true,
+              maxRotation: narrow ? 55 : 0,
+              minRotation: narrow ? 40 : 0,
+              font: { size: narrow ? 10 : 12 },
+            },
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0, font: { size: narrow ? 10 : 12 } },
+            title: { display: !narrow, text: "Learners" },
+            grid: { color: "#f3f4f6" },
+          },
+        },
+      },
+    });
+  })();
+</script>
+<script>
+  (function () {
+    const size = 20;
+    document.querySelectorAll("[data-missed-page]").forEach(function (panel) {
+      const rows = Array.from(panel.querySelectorAll(".rc-missed-row"));
+      const pager = panel.querySelector(".rc-pager");
+      const label = panel.querySelector("[data-page-label]");
+      const pages = Math.max(1, Math.ceil(rows.length / size));
+      let page = 0;
+
+      function show() {
+        const start = page * size;
+        rows.forEach(function (row, index) {
+          row.hidden = index < start || index >= start + size;
+        });
+        if (!pager) {
+          return;
+        }
+        pager.hidden = pages < 2;
+        if (label) {
+          const from = rows.length ? start + 1 : 0;
+          const to = Math.min(start + size, rows.length);
+          label.textContent = from + "–" + to + " of " + rows.length;
+        }
+        const prev = pager.querySelector("[data-page='prev']");
+        const next = pager.querySelector("[data-page='next']");
+        if (prev) prev.disabled = page === 0;
+        if (next) next.disabled = page >= pages - 1;
+      }
+
+      if (pager) {
+        pager.addEventListener("click", function (event) {
+          const button = event.target.closest("[data-page]");
+          if (!button || button.disabled) {
+            return;
+          }
+          page += button.getAttribute("data-page") === "next" ? 1 : -1;
+          show();
+        });
+      }
+      show();
+    });
+  })();
+</script>
+{% endblock %}

@@ -1731,3 +1731,800 @@ Traceback (most recent call last):
   File "C:\Users\HP_User\Desktop\bushrasms\tests\test_staff_messages.py", line 172, in fail_commit
     raise SQLAlchemyError("database unavailable")
 sqlalchemy.exc.SQLAlchemyError: database unavailable
+2026-11-30 12:27:02,430 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:28:38,866 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:28:45,564 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:28:54,892 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:28:59,011 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:29:00,388 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:29:28,068 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-11-30 12:29:37,926 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 76, in roll_call
+    context["show_slot"] = True
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 120, in block 'main_content'
+    {% set record = attendance.get(row.id, {"today": [], "recent": []}) %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'attendance' is undefined
+2026-12-01 07:49:05,234 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 78, in roll_call
+    return _render_mark(form, context, sheet_context)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 263, in _render_mark
+    return render_template("roll_call/mark.html", roll_form=form, **payload)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 168, in block 'main_content'
+    {% if record.summary %}
+    ^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'dict object' has no attribute 'report'
+2026-12-01 07:49:07,468 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 78, in roll_call
+    return _render_mark(form, context, sheet_context)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 263, in _render_mark
+    return render_template("roll_call/mark.html", roll_form=form, **payload)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 168, in block 'main_content'
+    {% if record.summary %}
+    ^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'dict object' has no attribute 'report'
+2026-12-01 08:48:21,970 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 78, in roll_call
+    sheet_context = _mark_context(branch, context["on_date"], overlay)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 263, in _render_mark
+    payload.setdefault("attendance", {})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 86, in block 'main_content'
+    {% if rows and statuses and totals.columns %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'totals' is undefined
+2026-12-01 08:49:18,976 ERROR: Exception on /admin/roll-call [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 78, in roll_call
+    sheet_context = _mark_context(branch, context["on_date"], overlay)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 263, in _render_mark
+    payload.setdefault("attendance", {})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\mark.html", line 86, in block 'main_content'
+    {% if rows and statuses and totals.columns %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'totals' is undefined
+
+(process:23424): GLib-GIO-WARNING **: 09:52:08.698: Unexpectedly, UWP app `Microsoft.OutlookForWindows_1.2026.818.100_x64__8wekyb3d8bbwe' (AUMId `Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows') supports 5 extensions but has no verbs
+
+(process:23424): GLib-GIO-WARNING **: 09:52:08.890: Unexpectedly, UWP app `Clipchamp.Clipchamp_4.7.10020.0_x64__yxz26nhyzhsrt' (AUMId `Clipchamp.Clipchamp_yxz26nhyzhsrt!App') supports 41 extensions but has no verbs
+
+(process:23424): GLib-GIO-WARNING **: 09:52:08.894: Unexpectedly, UWP app `Microsoft.ScreenSketch_11.2608.41.0_x64__8wekyb3d8bbwe' (AUMId `Microsoft.ScreenSketch_8wekyb3d8bbwe!App') supports 29 extensions but has no verbs
+2026-12-02 10:49:55,658 ERROR: Exception on /admin/roll-call/today [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 105, in roll_call_today
+    context["on_date"],
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 48, in block 'main_content'
+    {% if board.summary.grades %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'dict object' has no attribute 'summary'
+2026-12-02 10:49:58,529 ERROR: Exception on /admin/roll-call/today [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 105, in roll_call_today
+    context["on_date"],
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 48, in block 'main_content'
+    {% if board.summary.grades %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'dict object' has no attribute 'summary'
+2026-12-02 10:49:59,581 ERROR: Exception on /admin/roll-call/today [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 105, in roll_call_today
+    context["on_date"],
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 2, in top-level template code
+    {% from "_macros.html" import render_flash_messages, sidebar %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 1, in top-level template code
+    {% extends "base_layout.html" %} {% block head %} {{ super() }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\templates\base_layout.html", line 39, in top-level template code
+    {% block template_body %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\admin_dash_layout.html", line 434, in block 'template_body'
+    {% block main_content %} {% endblock %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\templates\roll_call\today.html", line 48, in block 'main_content'
+    {% if board.summary.grades %}
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'dict object' has no attribute 'summary'
+2026-12-02 14:09:30,318 ERROR: Exception on /admin/roll-call/settings [GET] [in C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py:875]
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: roll_call_markers
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\roll_call.py", line 209, in roll_call_settings
+    view = settings_view(branch.id)
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\services\roll_call.py", line 1440, in settings_view
+    "marker_slots": _marker_slots(branch_id),
+                    ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\services\roll_call.py", line 1458, in _marker_slots
+    .all()
+     ~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ~~~~~~~~~~^^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ~~~~~~~~~~~~~~~~~~~~^
+        statement,
+        ^^^^^^^^^^
+        params,
+        ^^^^^^^
+        execution_options={"_sa_orm_load_options": self.load_options},
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2351, in execute
+    return self._execute_internal(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        statement,
+        ^^^^^^^^^^
+    ...<4 lines>...
+        _add_event=_add_event,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2249, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self,
+        ^^^^^
+    ...<4 lines>...
+        conn,
+        ^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\orm\context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+        statement, params or {}, execution_options=execution_options
+    )
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1419, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 527, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1641, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<8 lines>...
+        cache_hit=cache_hit,
+    )
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2363, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\HP_User\desktop\bushrasms\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such table: roll_call_markers
+[SQL: SELECT roll_call_markers.id AS roll_call_markers_id, roll_call_markers.branch_id AS roll_call_markers_branch_id, roll_call_markers.class_id AS roll_call_markers_class_id, roll_call_markers.stream AS roll_call_markers_stream, roll_call_markers.teacher_id AS roll_call_markers_teacher_id, roll_call_markers.created_at AS roll_call_markers_created_at, teachers_1.id AS teachers_1_id, teachers_1.branch_id AS teachers_1_branch_id, teachers_1.employer AS teachers_1_employer, teachers_1.fullname AS teachers_1_fullname, teachers_1.gender AS teachers_1_gender, teachers_1.staff_id AS teachers_1_staff_id, teachers_1.title AS teachers_1_title, teachers_1.id_no AS teachers_1_id_no, teachers_1.tsc_no AS teachers_1_tsc_no, teachers_1.phone AS teachers_1_phone, teachers_1.email AS teachers_1_email, teachers_1.username AS teachers_1_username, teachers_1.password_hash AS teachers_1_password_hash, teachers_1.passport_url AS teachers_1_passport_url, teachers_1.is_admin AS teachers_1_is_admin, teachers_1.is_super_admin AS teachers_1_is_super_admin, teachers_1.is_system_admin AS teachers_1_is_system_admin, teachers_1.created_at AS teachers_1_created_at, teachers_1.updated_at AS teachers_1_updated_at 
+FROM roll_call_markers LEFT OUTER JOIN teachers AS teachers_1 ON teachers_1.id = roll_call_markers.teacher_id 
+WHERE roll_call_markers.branch_id = ?]
+[parameters: (5,)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)

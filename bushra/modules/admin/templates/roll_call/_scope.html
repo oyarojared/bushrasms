@@ -1,0 +1,69 @@
+{% if branches|length > 1 or show_date or (show_slot and slots|length > 1) %}
+<section class="rc-filter-panel" aria-label="Roll call selection">
+<form method="get" class="rc-filters">
+  {% if branches|length > 1 %}
+  <label class="rc-field">
+    <span>School</span>
+    <span class="rc-control">
+      <i class="bi bi-building" aria-hidden="true"></i>
+      <select name="branch_id" onchange="this.form.submit()">
+        {% for school in branches %}
+        <option value="{{ school.id }}" {% if school.id == branch_id %}selected{% endif %}>
+          {{ school.branch_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </span>
+  </label>
+  {% else %}
+  <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+  {% endif %}
+
+  {% if show_date %}
+  <label class="rc-field">
+    <span class="rc-field-name">
+      {% if date_iso == today_iso %}Today{% else %}Earlier day{% endif %}
+      {% if date_iso != today_iso %}
+      <a
+        class="rc-today-link"
+        href="{{ url_for(request.endpoint, branch_id=branch_id, slot=selected_token if selected_token is defined and selected_token else none, session_id=session_id if session_id is defined and session_id else none) }}"
+      >Back to today</a>
+      {% endif %}
+    </span>
+    <span class="rc-control">
+      <i class="bi bi-calendar-event" aria-hidden="true"></i>
+      <input
+        type="date"
+        name="date"
+        value="{{ date_iso }}"
+        max="{{ today_iso }}"
+        onchange="this.form.submit()"
+      />
+    </span>
+  </label>
+  {% endif %}
+
+  {% if show_slot and slots|length > 1 %}
+  <label class="rc-field">
+    <span>Class</span>
+    <span class="rc-control">
+      <i class="bi bi-mortarboard" aria-hidden="true"></i>
+      <select name="slot" onchange="this.form.submit()">
+        {% for slot in slots %}
+        <option value="{{ slot.token }}" {% if slot.token == selected_token %}selected{% endif %}>
+          {{ slot.label }}
+        </option>
+        {% endfor %}
+      </select>
+    </span>
+  </label>
+  {% elif selected_token %}
+  <input type="hidden" name="slot" value="{{ selected_token }}" />
+  {% endif %}
+
+  {% if session_id %}
+  <input type="hidden" name="session_id" value="{{ session_id }}" />
+  {% endif %}
+</form>
+</section>
+{% endif %}

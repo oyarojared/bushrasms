@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 14mm 12mm 16mm;
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: Arial, Calibri, "Segoe UI", sans-serif;
+        font-size: 8pt;
+        color: #374151;
+      }
+    }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.35;
+      color: #1f2937;
+    }
+    .head { text-align: center; margin: 0 0 12px; }
+    h1 {
+      margin: 0;
+      font-size: 16pt;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+    }
+    .contact {
+      margin: 2px 0 0;
+      font-size: 9pt;
+      font-weight: 400;
+      color: #374151;
+    }
+    .doc-line {
+      margin: 6px 0 0;
+      font-size: 11pt;
+      font-weight: 700;
+    }
+    .doc-line + .doc-line {
+      margin-top: 1px;
+      font-weight: 600;
+    }
+    .by {
+      margin: 2px 0 0;
+      color: #4b5563;
+      font-size: 9pt;
+      font-weight: 400;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead { display: table-header-group; }
+    .grid tr, .analysis tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #b8c0c8;
+      padding: 5px 7px;
+      vertical-align: middle;
+    }
+    .grid th {
+      background: #eef1f4;
+      font-size: 10pt;
+      font-weight: 700;
+      text-align: center;
+    }
+    .grid td { font-size: 11pt; text-align: center; }
+    .grid td.num { width: 28px; color: #4b5563; font-weight: 600; }
+    .grid td.name { text-align: left; font-weight: 400; }
+    td small {
+      display: block;
+      margin-top: 1px;
+      color: #6b7280;
+      font-size: 9pt;
+      font-weight: 400;
+    }
+    .is-present { color: #047857; font-weight: 700; }
+    .is-late { color: #b45309; font-weight: 700; }
+    .is-absent { color: #9f1239; font-weight: 700; }
+    .is-excused { color: #374151; font-weight: 700; }
+    .is-empty { color: #9ca3af; font-weight: 400; }
+    .analysis { margin-top: 16px; }
+    .analysis h2 {
+      margin: 0 0 6px;
+      font-size: 12pt;
+      font-weight: 700;
+      text-align: left;
+    }
+    .analysis table { width: 100%; }
+    .analysis th, .analysis td {
+      text-align: center;
+      font-size: 10pt;
+      padding: 4px 6px;
+    }
+    .analysis th { background: #eef1f4; font-weight: 700; }
+    .analysis tbody th { text-align: left; font-weight: 600; background: transparent; }
+    .analysis tr.is-day th,
+    .analysis tr.is-day td { font-weight: 700; background: #f8f9fa; }
+    .analysis td { font-weight: 600; }
+    .note { margin: 6px 0 0; color: #6b7280; font-size: 9pt; }
+    .key { margin: 4px 0 0; text-align: center; font-size: 9pt; color: #111; }
+    .key span { white-space: nowrap; }
+    .key b { font-weight: 700; }
+    .by.foot { margin: 12px 0 0; text-align: center; color: #4b5563; font-size: 9pt; }
+    .shuleka {
+      margin: 8mm 0 0;
+      text-align: center;
+      color: #8a96a0;
+      font-size: 8pt;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+    }
+    .watermark {
+      position: fixed;
+      top: 42%;
+      left: -8%;
+      width: 116%;
+      z-index: -1;
+      text-align: center;
+      font-size: 32pt;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(17, 24, 39, 0.07);
+      transform: rotate(-18deg);
+    }
+    .day-title { margin: 0 0 4px; font-size: 13pt; font-weight: 700; text-align: left; }
+    .day.next { page-break-before: always; }
+    .day .by { text-align: left; margin: 0 0 8px; }
+    .week th.day-group {
+      font-size: 10pt;
+      font-weight: 700;
+      border-top: 1.5pt solid #111827;
+      border-left: 1.5pt solid #111827;
+      border-right: 1.5pt solid #111827;
+    }
+    .week th.day-start,
+    .week td.day-start { border-left: 1.5pt solid #111827; }
+    .week th.day-end,
+    .week td.day-end { border-right: 1.5pt solid #111827; }
+    .mark { font-size: 11pt; font-weight: 700; line-height: 1; }
+    .mark small {
+      display: block;
+      margin-top: 1px;
+      font-size: 6.5pt;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+    {% if fit is defined %}
+    @page {
+      size: A4 landscape;
+      margin: {{ fit.margin }} {{ fit.margin }} 12mm {{ fit.margin }};
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: Arial, Calibri, "Segoe UI", sans-serif;
+        font-size: 8pt;
+        color: #111;
+      }
+    }
+    .fit-sheet {
+      margin: 0;
+      color: #111;
+      font-family: Arial, Calibri, "Segoe UI", sans-serif;
+    }
+    .fit-sheet .head { margin: 0 0 3mm; }
+    .fit-sheet h1 {
+      font-size: {{ fit.title }}pt;
+      line-height: 1.15;
+      color: #000;
+      text-transform: uppercase;
+    }
+    .fit-sheet .contact { margin: 0; font-size: {{ fit.contact }}pt; line-height: 1.25; color: #111; }
+    .fit-sheet .doc-line { margin: 0.8mm 0 0; font-size: {{ fit.doc }}pt; line-height: 1.2; color: #000; }
+    .fit-sheet .doc-line + .doc-line { margin-top: 0; font-size: {{ fit.doc }}pt; }
+    .fit-sheet .by { margin: 0; font-size: {{ fit.by }}pt; color: #111; font-weight: 400; }
+    .fit-sheet .banner { width: 100%; margin: 2.5mm 0 3mm; border-collapse: collapse; }
+    .fit-sheet .banner td {
+      border: none;
+      background: transparent;
+      padding: 0;
+      vertical-align: baseline;
+    }
+    .fit-sheet .banner .grade {
+      width: 33%;
+      text-align: left;
+      font-size: {{ fit.doc + 1 }}pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #000;
+    }
+    .fit-sheet .banner .kind {
+      width: 34%;
+      text-align: center;
+      font-size: {{ fit.doc }}pt;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #111;
+    }
+    .fit-sheet .banner .range {
+      width: 33%;
+      text-align: right;
+      font-size: {{ fit.doc }}pt;
+      font-weight: 700;
+      color: #000;
+    }
+    .fit-sheet .banner .key {
+      margin: 1.2mm 0 0;
+      text-align: center;
+      font-size: {{ fit.by }}pt;
+      color: #111;
+    }
+    .fit-sheet .by.foot {
+      margin: 3mm 0 0;
+      text-align: center;
+      font-size: {{ fit.by }}pt;
+      color: #111;
+    }
+    .fit-sheet .shuleka {
+      margin: 5mm 0 0;
+      font-size: 8pt;
+      font-weight: 400;
+      color: #8a96a0;
+    }
+    .fit-sheet .week thead tr:first-child th.identity,
+    .fit-sheet .week thead tr:last-child th,
+    .fit-sheet .grid thead th {
+      border-bottom: 1.5pt solid #111827;
+    }
+    .fit-sheet .key span { white-space: nowrap; }
+    .fit-sheet .key b { font-weight: 700; }
+    .fit-sheet table.grid { table-layout: fixed; width: 100%; }
+    .fit-sheet .grid th,
+    .fit-sheet .grid td {
+      font-size: {{ fit.cell }}pt;
+      line-height: 1.2;
+      padding: {{ fit.pad }}mm 0.8mm;
+      color: #111;
+      overflow: visible;
+    }
+    .fit-sheet td.name { font-weight: 400; color: #000; }
+    .fit-sheet .mark { font-size: {{ fit.glyph }}pt; font-weight: 700; line-height: 1; color: #000; }
+    .fit-sheet .mark small {
+      font-size: {{ fit.caption }}pt;
+      margin-top: 0.4mm;
+      font-weight: 400;
+      color: #111;
+      white-space: normal;
+      line-height: 1.05;
+    }
+    .fit-sheet .week th.day-group { font-size: {{ fit.day }}pt; color: #000; }
+    .fit-sheet .week th.session { font-size: {{ fit.session }}pt; font-weight: 700; color: #000; line-height: 1.15; }
+    .fit-sheet .analysis { margin-top: 4mm; }
+    .fit-sheet .analysis h2 { font-size: {{ fit.doc }}pt; margin: 0 0 1.5mm; }
+    .fit-sheet .analysis th,
+    .fit-sheet .analysis td { font-size: {{ fit.cell }}pt; min-width: 0; padding: 1.2mm 2mm; }
+    .fit-sheet .note { font-size: {{ fit.contact }}pt; margin-top: 1.5mm; }
+    {% endif %}
+  </style>
+</head>
+<body class="{% if fit is defined %}fit-sheet{% endif %}">
+  {% if school %}<div class="watermark">{{ school|upper }}</div>{% endif %}
+  {% macro legend_line() %}
+  <p class="key">
+    {% for item in legend %}
+    <span><b>{{ item.mark }}</b> {{ item.name }}</span>{% if not loop.last %} · {% endif %}
+    {% endfor %}
+  </p>
+  {% endmacro %}
+  {% macro analysis_block() %}
+  {% if analysis is defined and analysis.rows %}
+  <section class="analysis">
+    <h2>Analysis</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>{% if analysis.by == "day" %}Day{% else %}Session{% endif %}</th>
+          <th>Present</th>
+          <th>Boys</th>
+          <th>Girls</th>
+          {% for column in analysis.columns %}
+          <th>{{ column.name }}</th>
+          {% endfor %}
+          <th>Unmarked</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in analysis.rows %}
+        <tr{% if row.day %} class="is-day"{% endif %}>
+          <th>{{ row.name }}</th>
+          <td>{{ row.present }}</td>
+          <td>{{ row.boys }}</td>
+          <td>{{ row.girls }}</td>
+          {% for count in row.extra %}
+          <td>{{ count }}</td>
+          {% endfor %}
+          <td>{{ row.unmarked }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">The Present column includes late. Boys and girls are those learners, and the counts are complete only when every learner's gender was recorded at registration. Entire day means every session counts as present.</p>
+  </section>
+  {% endif %}
+  {% endmacro %}
+  {% macro shuleka_line() %}
+  <p class="shuleka">
+    Generated using Shuleka · School management &amp; CBE assessment<br />
+    Shuleka Tech · 0701948782 / 0782811403 · info@shuleka.com<br />
+    https://www.shuleka.com
+  </p>
+  {% endmacro %}
+  {% if day_groups is defined %}
+  <header class="head">
+    <h1>{{ school|upper }}</h1>
+    {% if address %}<p class="contact">{{ address }}</p>{% endif %}
+    {% if email %}<p class="contact">{{ email }}</p>{% endif %}
+    <table class="banner">
+      <tr>
+        <td class="grade">{{ class_label }}</td>
+        <td class="kind">Roll Call</td>
+        <td class="range">{{ week_label }}</td>
+      </tr>
+      <tr>
+        <td class="key-row" colspan="3">{{ legend_line() }}</td>
+      </tr>
+    </table>
+  </header>
+  <table class="grid week">
+    <colgroup>
+      <col style="width: {{ fit.num_pct }}%" />
+      <col style="width: {{ fit.adm_pct }}%" />
+      <col style="width: {{ fit.name_pct }}%" />
+      {% for day in day_groups %}
+      {% for name in day.sessions %}
+      <col style="width: {{ fit.mark_pct }}%" />
+      {% endfor %}
+      {% endfor %}
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="identity" rowspan="2">#</th>
+        <th class="identity" rowspan="2">Adm</th>
+        <th class="identity" rowspan="2">Learner</th>
+        {% for day in day_groups %}
+        <th class="day-group" colspan="{{ day.sessions|length }}">{{ day.label }}</th>
+        {% endfor %}
+      </tr>
+      <tr>
+        {% for day in day_groups %}
+        {% for name in day.sessions %}
+        <th class="session {% if loop.first %}day-start{% endif %}{% if loop.last %} day-end{% endif %}">{{ name }}</th>
+        {% endfor %}
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num">{{ loop.index }}</td>
+        <td>{{ row.admission_number }}</td>
+        <td class="name">{{ row.fullname|upper }}</td>
+        {% for cell in row.cells %}
+        <td class="mark {% if cell.start %}day-start{% endif %}{% if cell.end %} day-end{% endif %}">
+          {{ cell.glyph }}
+          {% if cell.caption %}<small>{{ cell.caption }}</small>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="3">No learners on this roll call.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ analysis_block() }}
+  <p class="by foot">{{ marked_by }}</p>
+  {{ shuleka_line() }}
+  {% else %}
+  <header class="head">
+    <h1>{{ school|upper }}</h1>
+    {% if address %}<p class="contact">{{ address }}</p>{% endif %}
+    {% if email %}<p class="contact">{{ email }}</p>{% endif %}
+    <table class="banner">
+      <tr>
+        <td class="grade">{{ class_label }}</td>
+        <td class="kind">Roll Call</td>
+        <td class="range">{{ date_label }}</td>
+      </tr>
+      <tr>
+        <td class="key-row" colspan="3">{{ legend_line() }}</td>
+      </tr>
+    </table>
+  </header>
+  {% if sessions %}
+  <table class="grid">
+    <colgroup>
+      <col style="width: {{ fit.num_pct }}%" />
+      <col style="width: {{ fit.adm_pct }}%" />
+      <col style="width: {{ fit.name_pct }}%" />
+      {% for name in sessions %}
+      <col style="width: {{ fit.mark_pct }}%" />
+      {% endfor %}
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="identity">#</th>
+        <th class="identity">Adm</th>
+        <th class="identity">Learner</th>
+        {% for name in sessions %}
+        <th class="session">{{ name }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num">{{ loop.index }}</td>
+        <td>{{ row.admission_number }}</td>
+        <td class="name">{{ row.fullname|upper }}</td>
+        {% for cell in row.cells %}
+        <td class="mark">
+          {{ cell.glyph }}
+          {% if cell.note %}<small>{{ cell.note }}</small>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="{{ sessions|length + 3 }}">No learners on this roll call.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ analysis_block() }}
+  <p class="by foot">{{ marked_by }}</p>
+  {{ shuleka_line() }}
+  {% else %}
+  <p>No roll call sessions are set for this day.</p>
+  <p class="by foot">{{ marked_by }}</p>
+  {{ shuleka_line() }}
+  {% endif %}
+  {% endif %}
+</body>
+</html>

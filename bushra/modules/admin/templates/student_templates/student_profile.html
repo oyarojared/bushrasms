@@ -150,7 +150,7 @@
   </div>
 
   <!-- Tabs -->
-  <div class="stu-profile-card" id="stu-profile-card">
+  <nav class="stu-profile-switch" aria-label="Student sections">
     <ul class="nav stu-profile-tabs" role="tablist">
       <li class="nav-item" role="presentation">
         <a
@@ -158,15 +158,27 @@
           data-bs-toggle="tab"
           href="#student-info"
           role="tab"
-          >Student Info</a
         >
+          <i class="bi bi-person" aria-hidden="true"></i>
+          Student Info
+        </a>
       </li>
       <li class="nav-item" role="presentation">
-        <a class="nav-link" data-bs-toggle="tab" href="#academics" role="tab"
-          >Academics</a
-        >
+        <a class="nav-link" data-bs-toggle="tab" href="#academics" role="tab">
+          <i class="bi bi-journal-text" aria-hidden="true"></i>
+          Academics
+        </a>
+      </li>
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" data-bs-toggle="tab" href="#attendance" role="tab">
+          <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+          Attendance
+        </a>
       </li>
     </ul>
+  </nav>
+
+  <div class="stu-profile-card" id="stu-profile-card">
 
     <div class="tab-content stu-profile-tab-content">
       <!-- Student Info -->
@@ -601,6 +613,90 @@
           <i class="bi bi-journal-text"></i>
           <h6>No exam records yet</h6>
           <p>This student has no recorded marks for any exam.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Attendance -->
+      <div class="tab-pane fade" id="attendance" role="tabpanel">
+        {% if attendance.has_marks %}
+        <div class="stu-att-stats">
+          <div class="stu-att-stat">
+            <span>Attendance</span>
+            <strong>{{ attendance.rate }}%</strong>
+          </div>
+          <div class="stu-att-stat is-present">
+            <span>Present days</span>
+            <strong>{{ attendance.present_days }}</strong>
+          </div>
+          <div class="stu-att-stat is-missed">
+            <span>Missed days</span>
+            <strong>{{ attendance.missed_days }}</strong>
+          </div>
+          <div class="stu-att-stat">
+            <span>Marked days</span>
+            <strong>{{ attendance.marked_days }}</strong>
+          </div>
+        </div>
+        <p class="stu-att-note">
+          A day is present when every saved session that day counts as present. Late counts as present.
+        </p>
+
+        <section class="stu-att-panel">
+          <div class="stu-att-panel-head">
+            <h4>{% if attendance.chart == "line" %}Attendance by week{% else %}Marks by status{% endif %}</h4>
+            <p>
+              {% if attendance.chart == "line" %}
+              Share of marked days that count as present.
+              {% else %}
+              Each saved session is one mark.
+              {% endif %}
+            </p>
+          </div>
+          <div class="stu-att-chart-wrap">
+            <canvas id="stuAttendanceChart" aria-label="Attendance chart"></canvas>
+          </div>
+          {% if attendance.chart == "line" %}
+          <p class="stu-att-mix">
+            {% for status in attendance.statuses %}
+            <span>{{ status.name }} {{ status.count }}</span>
+            {% endfor %}
+          </p>
+          {% endif %}
+        </section>
+
+        <section class="stu-att-panel">
+          <div class="stu-att-panel-head">
+            <h4>Recent days</h4>
+            <p>Newest saved roll call first.</p>
+          </div>
+          <div class="stu-att-table-wrap">
+            <table class="stu-att-table">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Result</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for day in attendance.recent %}
+                <tr>
+                  <td>{{ day.label }}</td>
+                  <td><span class="stu-att-pill is-{{ day.tone }}">{{ day.outcome }}</span></td>
+                  <td>{{ day.detail }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <script type="application/json" id="attendanceData">{{ attendance | tojson }}</script>
+        {% else %}
+        <div class="stu-profile-empty">
+          <i class="bi bi-clipboard-check"></i>
+          <h6>No roll call yet</h6>
+          <p>Saved roll call for this learner will show here.</p>
         </div>
         {% endif %}
       </div>
@@ -1073,34 +1169,86 @@
     overflow: hidden;
   }
 
+  .stu-profile-switch {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    margin: 0 0 0.65rem;
+    padding: 0.25rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+  }
+
   .stu-profile-tabs {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.65rem 0.85rem 0;
-    border-bottom: 1px solid #f0f2f4;
-    background: #fafbfc;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .stu-profile-tabs .nav-item {
+    min-width: 0;
   }
 
   .stu-profile-tabs .nav-link {
-    padding: 0.45rem 0.85rem;
-    border: 0;
-    border-radius: 8px 8px 0 0;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #6b7280 !important;
-    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    width: 100%;
+    min-height: 36px;
+    padding: 0.38rem 0.55rem;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px;
+    background: #f3f4f6 !important;
+    color: #1f2937 !important;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .stu-profile-tabs .nav-link i {
+    font-size: 0.9rem;
+    color: #4b5563;
   }
 
   .stu-profile-tabs .nav-link:hover {
-    color: #374151 !important;
+    background: #fff !important;
+    border-color: #fecaca !important;
+    color: #c24141 !important;
   }
 
-  .stu-profile-tabs .nav-link.active {
-    color: #c24141 !important;
-    background: #fff;
-    box-shadow:
-      0 -1px 0 #fff,
-      inset 0 -2px 0 #ff7979;
+  .stu-profile-tabs .nav-link:hover i {
+    color: #ff7979;
+  }
+
+  .stu-profile-tabs .nav-link.active,
+  .stu-profile-tabs .nav-link.active:hover {
+    background: #ff7979 !important;
+    border-color: #ff7979 !important;
+    color: #fff !important;
+    box-shadow: none;
+  }
+
+  .stu-profile-tabs .nav-link.active i,
+  .stu-profile-tabs .nav-link.active:hover i {
+    color: #fff;
+  }
+
+  @media (max-width: 640px) {
+    .stu-profile-tabs .nav-link {
+      flex-direction: column;
+      gap: 0.12rem;
+      min-height: 46px;
+      font-size: 0.72rem;
+      white-space: normal;
+      text-align: center;
+    }
   }
 
   .stu-profile-tab-content {
@@ -1178,6 +1326,138 @@
   .stu-profile-empty p {
     margin: 0;
     font-size: 0.82rem;
+  }
+
+  .stu-att-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .stu-att-stat {
+    padding: 0.7rem 0.75rem;
+    border: 1px solid #edf0f2;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .stu-att-stat span {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #9ca3af;
+  }
+
+  .stu-att-stat strong {
+    display: block;
+    margin-top: 0.12rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1f2937;
+  }
+
+  .stu-att-stat.is-present strong {
+    color: #059669;
+  }
+
+  .stu-att-stat.is-missed strong {
+    color: #e11d48;
+  }
+
+  .stu-att-note {
+    margin: 0.55rem 0 0.85rem;
+    font-size: 0.75rem;
+    color: #9ca3af;
+  }
+
+  .stu-att-panel {
+    margin-bottom: 0.85rem;
+    border: 1px solid #edf0f2;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .stu-att-panel-head {
+    padding: 0.75rem 0.9rem 0.15rem;
+  }
+
+  .stu-att-panel-head h4 {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #374151;
+  }
+
+  .stu-att-panel-head p,
+  .stu-att-mix {
+    margin: 0.15rem 0 0;
+    font-size: 0.74rem;
+    color: #9ca3af;
+  }
+
+  .stu-att-mix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    padding: 0 0.9rem 0.75rem;
+  }
+
+  .stu-att-chart-wrap {
+    position: relative;
+    height: 220px;
+    padding: 0.35rem 0.75rem 0.7rem;
+  }
+
+  .stu-att-table-wrap {
+    overflow-x: auto;
+  }
+
+  .stu-att-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .stu-att-table th {
+    padding: 0.45rem 0.9rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #9ca3af;
+    background: #fafbfc;
+  }
+
+  .stu-att-table td {
+    padding: 0.5rem 0.9rem;
+    border-top: 1px solid #f3f4f6;
+    color: #4b5563;
+    vertical-align: middle;
+  }
+
+  .stu-att-pill {
+    display: inline-block;
+    padding: 0.08rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .stu-att-pill.is-present {
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  .stu-att-pill.is-missed {
+    background: #fff1f2;
+    color: #be123c;
+  }
+
+  @media (max-width: 700px) {
+    .stu-att-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .stu-academics-layout {
@@ -2242,6 +2522,11 @@
     initAcademicAnalysisChart();
   });
 
+  document.querySelector('[href="#attendance"]')?.addEventListener("shown.bs.tab", () => {
+    scrollToProfileCard();
+    initAttendanceChart();
+  });
+
   let examTrendChart = null;
 
   function initAcademicAnalysisChart() {
@@ -2313,6 +2598,116 @@
               font: { size: 10 },
             },
             grid: { color: "rgba(15, 23, 42, 0.06)" },
+          },
+        },
+      },
+    });
+  }
+
+  let attendanceChart = null;
+
+  function initAttendanceChart() {
+    const dataEl = document.getElementById("attendanceData");
+    const canvas = document.getElementById("stuAttendanceChart");
+    if (!dataEl || !canvas || typeof Chart === "undefined") return;
+
+    let attendance;
+    try {
+      attendance = JSON.parse(dataEl.textContent);
+    } catch {
+      return;
+    }
+    if (!attendance.has_marks) return;
+
+    if (attendanceChart) {
+      attendanceChart.destroy();
+      attendanceChart = null;
+    }
+
+    if (attendance.chart === "line" && attendance.weeks?.length) {
+      attendanceChart = new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: {
+          labels: attendance.weeks.map((week) => week.label),
+          datasets: [
+            {
+              label: "Attendance %",
+              data: attendance.weeks.map((week) => week.rate),
+              borderColor: "#ff7979",
+              backgroundColor: "rgba(255, 121, 121, 0.12)",
+              pointBackgroundColor: "#ff7979",
+              pointBorderColor: "#fff",
+              pointBorderWidth: 1.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3,
+              pointHoverRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const week = attendance.weeks[ctx.dataIndex];
+                  return ` ${ctx.parsed.y}% · ${week.present} present, ${week.missed} missed`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } },
+              grid: { display: false },
+            },
+            y: {
+              min: 0,
+              max: 100,
+              ticks: {
+                stepSize: 20,
+                callback: (value) => `${value}%`,
+                font: { size: 10 },
+              },
+              grid: { color: "rgba(15, 23, 42, 0.06)" },
+            },
+          },
+        },
+      });
+      return;
+    }
+
+    const statuses = attendance.statuses || [];
+    if (!statuses.length) return;
+    attendanceChart = new Chart(canvas.getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: statuses.map((item) => item.name),
+        datasets: [
+          {
+            data: statuses.map((item) => item.count),
+            backgroundColor: statuses.map((item) => item.color),
+            borderColor: "#fff",
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              boxWidth: 8,
+              boxHeight: 8,
+              font: { size: 11 },
+              color: "#6b7280",
+            },
           },
         },
       },

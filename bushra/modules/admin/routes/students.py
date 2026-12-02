@@ -38,6 +38,7 @@ from ..services.promotion import (
     sync_current_enrollment,
 ) 
 
+from ..services.roll_call import student_attendance
 from ..services.studs import (
     get_next_adm_no,
     get_student_academic_history,
@@ -601,6 +602,7 @@ def student_profile(student_id):
         ),
         academic_history=academic_history,
         academic_analysis=academic_analysis,
+        attendance=student_attendance(student.id),
     )
 
 

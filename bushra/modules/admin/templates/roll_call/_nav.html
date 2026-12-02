@@ -1,0 +1,16 @@
+{% if can_manage %}
+<nav class="rc-tabs" aria-label="Roll call">
+  <a class="rc-tab{% if page == 'mark' %} is-active{% endif %}" href="{{ mark_url }}">
+    <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+    <span>Mark</span>
+  </a>
+  <a class="rc-tab{% if page == 'today' %} is-active{% endif %}" href="{{ today_url }}">
+    <i class="bi bi-calendar-check" aria-hidden="true"></i>
+    <span>Today</span>
+  </a>
+  <a class="rc-tab{% if page == 'settings' %} is-active{% endif %}" href="{{ settings_url }}">
+    <i class="bi bi-sliders" aria-hidden="true"></i>
+    <span>Settings</span>
+  </a>
+</nav>
+{% endif %}

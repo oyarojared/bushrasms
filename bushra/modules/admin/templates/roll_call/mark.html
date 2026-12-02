@@ -1,0 +1,785 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import render_flash_messages, sidebar %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='roll_call.css', v=32) }}" />
+{% endblock %}
+
+{% block side_nav %}
+{{ sidebar("Roll Call", current_user) }}
+{% endblock %}
+
+{% block main_content %}
+{{ render_flash_messages() }}
+
+<div class="rc-page">
+  <div class="app-page-title">
+    <div class="app-page-title-icon">
+      <i class="bi bi-clipboard-check"></i>
+    </div>
+    <div class="app-page-title-content">
+      <h6 class="app-page-title-heading">Roll call</h6>
+      <span class="app-page-title-subtitle">
+        Mark who is in class for each session this school defined
+      </span>
+    </div>
+  </div>
+
+  {% if not branch %}
+  <div class="rc-empty">
+    <i class="bi bi-building"></i>
+    <h6>No school to mark</h6>
+    <p>Your account is not linked to a school yet.</p>
+  </div>
+  {% else %}
+
+  {% include "roll_call/_nav.html" %}
+  {% include "roll_call/_scope.html" %}
+
+  {% if not selected_slot %}
+  <div class="rc-empty">
+    <i class="bi bi-person-badge"></i>
+    <h6>No class to mark</h6>
+    <p>
+      {% if can_manage %}
+      Add a class under Class Setup, then come back here.
+      {% else %}
+      Roll call is marked by the class teacher. Ask an admin to assign your class.
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+  {% if selected_slot and sessions %}
+  <section class="rc-session-sheet" aria-label="Sessions">
+    <div class="rc-session-caption">
+      <strong>{{ selected_slot.label }}</strong>
+      <span>{% if date_iso == today_iso %}Today · {% endif %}{{ date_label }}</span>
+      <span class="rc-session-note">
+        {% if not register_saved %}
+        Not marked yet.
+        {% else %}
+        Saved {{ saved_label }}.
+        <span id="rcOut">{{ out_count }}</span>
+        of {{ learner_count }} not present.
+        {% endif %}
+        {% if register_locked %}
+        Locked.
+        {% endif %}
+      </span>
+    </div>
+    <div class="rc-sessions" role="tablist">
+      {% for session in sessions %}
+      <a
+        class="rc-session{% if session.active %} is-active{% endif %}"
+        href="{{ session.url }}"
+        {% if session.active %}aria-current="page"{% endif %}
+      >
+        <span class="rc-session-name">{{ session.name }}</span>
+        <span class="rc-session-state">{{ session.state }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if not rows %}
+  <div class="rc-empty">
+    <i class="bi bi-people"></i>
+    <h6>No learners in {{ selected_slot.label }}</h6>
+    <p>Learners who join after {{ date_label }} are left off this register.</p>
+  </div>
+  {% elif not statuses %}
+  <div class="rc-empty">
+    <i class="bi bi-list-check"></i>
+    <h6>No attendance statuses</h6>
+    <p>Add Present and Absent in settings before marking.</p>
+  </div>
+  {% else %}
+
+  <form method="post" class="rc-mark-form" id="rcMarkForm">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="slot" value="{{ selected_token }}" />
+    <input type="hidden" name="session_id" value="{{ session_id }}" />
+    <input type="hidden" name="date" value="{{ date_iso }}" />
+
+    <section class="rc-sheet" aria-label="Learners">
+      <div class="rc-search">
+        <i class="bi bi-search"></i>
+        <input id="rcSearch" type="search" placeholder="Search learners" autocomplete="off" />
+      </div>
+      <div class="rc-sheet-head">
+        <span>Adm</span>
+        <span>Learner</span>
+        <span class="rc-status-head">
+          <span>Status</span>
+          {% set absent_pick = namespace(id=0, name='') %}
+          {% for status in statuses if status.is_active and status.tone == 'absent' %}
+            {% if not absent_pick.id or status.name|lower == 'absent' %}
+              {% set absent_pick.id = status.id %}
+              {% set absent_pick.name = status.name %}
+            {% endif %}
+          {% endfor %}
+          <span class="rc-status-tools">
+            {% if editable and default_status_id %}
+            <label class="rc-all">
+              <input
+                type="checkbox"
+                id="rcAllPresent"
+                data-status="{{ default_status_id }}"
+                aria-label="Mark every learner {{ default_name }}"
+              />
+              <span class="rc-all-track" aria-hidden="true"></span>
+              <span>All {{ default_name }}</span>
+            </label>
+            {% endif %}
+            {% if editable and absent_pick.id %}
+            <label class="rc-all rc-all-rest">
+              <input
+                type="checkbox"
+                id="rcRestAbsent"
+                data-status="{{ absent_pick.id }}"
+                aria-label="Mark every unmarked learner {{ absent_pick.name }}"
+              />
+              <span class="rc-all-track" aria-hidden="true"></span>
+              <span>Rest {{ absent_pick.name }}</span>
+            </label>
+            {% endif %}
+          </span>
+        </span>
+        <span>Note</span>
+        <span></span>
+      </div>
+      {% for row in rows %}
+      {% set saved = attendance|default({}, true) %}
+      {% set blank = {"today": [], "summary": [], "columns": [], "days": [], "alert": ""} %}
+      {% set record = row.report if row.report is defined else saved.get(row.id, blank) %}
+      {% set summary_items = record.summary if record.summary is defined else [] %}
+      {% set today_cells = record.today if record.today is defined else [] %}
+      {% set earlier_days = record.days if record.days is defined else [] %}
+      {% set column_names = record.columns if record.columns is defined else [] %}
+      {% set flag = row.alert if row.alert is defined else (record.alert if record.alert is defined else "") %}
+      <div
+        class="rc-learner"
+        data-search="{{ row.admission_number }} {{ row.fullname|lower }}"
+      >
+        <div class="rc-row">
+          <div class="rc-who">
+            <div class="rc-adm">{{ row.admission_number }}</div>
+            <div class="rc-name">
+              <span class="rc-name-text">{{ row.fullname|upper }}</span>
+              {% if flag %}
+              <span class="rc-flag">{{ flag }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="rc-statuses">
+            {% for status in statuses %}
+            <label class="rc-pill rc-tone-{{ status.tone }}{% if not status.is_active %} is-off{% endif %}">
+              <input
+                type="radio"
+                name="status_{{ row.id }}"
+                value="{{ status.id }}"
+                data-present="{{ 1 if status.counts_as_present else 0 }}"
+                data-tone="{{ status.tone }}"
+                {% if row.status_id == status.id %}checked{% endif %}
+                {% if not editable %}disabled{% endif %}
+              />
+              <span>{{ status.name }}</span>
+            </label>
+            {% endfor %}
+          </div>
+          <label class="rc-note">
+            <input
+              type="text"
+              name="note_{{ row.id }}"
+              value="{{ row.note }}"
+              maxlength="200"
+              placeholder="Reason"
+              {% if not editable %}disabled{% endif %}
+            />
+          </label>
+          <button
+            class="rc-view"
+            type="button"
+            aria-expanded="false"
+            aria-controls="rcAtt{{ row.id }}"
+          >View</button>
+        </div>
+        <div class="rc-attend" id="rcAtt{{ row.id }}" hidden>
+          <p class="rc-report-label">Saved attendance</p>
+          {% if summary_items %}
+          <div class="rc-report-summary">
+            {% for item in summary_items %}
+            <span>{{ item.count }} {{ item.name }}</span>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="rc-report-empty">Nothing has been saved for this learner yet.</p>
+          {% endif %}
+          <p class="rc-report-label">Today</p>
+          <div class="rc-attend-sessions">
+            {% for item in today_cells %}
+            <div class="rc-attend-cell is-{{ item.tone }}">
+              <span>{{ item.name }}</span>
+              <strong>{{ item.status }}</strong>
+              {% if item.note %}<em>{{ item.note }}</em>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% if earlier_days %}
+          <p class="rc-report-label">Past 7 days</p>
+          <div class="rc-report-scroll">
+            <table class="rc-report">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  {% for name in column_names %}
+                  <th>{{ name }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for day in earlier_days %}
+                <tr>
+                  <td>{{ day.label }}</td>
+                  {% for cell in day.cells %}
+                  <td class="is-{{ cell.tone }}">
+                    {{ cell.status }}
+                    {% if cell.note %}<small>{{ cell.note }}</small>{% endif %}
+                  </td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+
+    <div class="rc-actionbar">
+      {% if editable %}
+      <p id="rcSummary">
+        {% if unmarked_count %}
+        {{ unmarked_count }} unmarked
+        {% else %}
+        {{ out_count }} not present
+        {% endif %}
+      </p>
+      {% elif register_locked %}
+      <p class="rc-locked-note">This roll call is locked. A school admin can unlock it.</p>
+      {% endif %}
+      <div class="rc-action-buttons">
+        <a
+          class="rc-action"
+          data-sheet="day"
+          href="{{ url_for('admin.roll_call_pdf', branch_id=branch_id, slot=selected_token, date=date_iso) }}"
+        >
+          <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+          Day sheet
+        </a>
+        {% if can_manage %}
+        <a
+          class="rc-action"
+          data-sheet="week"
+          href="{{ url_for('admin.roll_call_week_pdf', branch_id=branch_id, slot=selected_token, date=date_iso) }}"
+        >
+          <i class="bi bi-calendar-week" aria-hidden="true"></i>
+          Week sheet
+        </a>
+        {% endif %}
+        {% if editable and can_manage and register_saved %}
+        <button
+          class="rc-action"
+          type="submit"
+          form="rcLockForm"
+          {% if not register_locked %}
+          onclick="return confirm('Lock this roll call? The class teacher will not be able to change it.');"
+          {% endif %}
+        >
+          <i class="bi bi-{{ 'unlock' if register_locked else 'lock' }}" aria-hidden="true"></i>
+          {{ "Unlock" if register_locked else "Lock" }}
+        </button>
+        {% endif %}
+        {% if editable %}
+        <button class="rc-action rc-action-save" type="submit" name="action" value="save">
+          <i class="bi bi-check2" aria-hidden="true"></i>
+          Save
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if can_manage and register_saved %}
+  <form method="post" id="rcLockForm" class="rc-lock-form">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="slot" value="{{ selected_token }}" />
+    <input type="hidden" name="session_id" value="{{ session_id }}" />
+    <input type="hidden" name="date" value="{{ date_iso }}" />
+    <input type="hidden" name="action" value="{{ 'unlock' if register_locked else 'lock' }}" />
+  </form>
+  {% endif %}
+
+  {% endif %}
+
+  {% set day_totals = totals if totals is defined else {"extra": [], "sessions": []} %}
+  {% if rows and statuses and day_totals.sessions %}
+  <section class="rc-totals" aria-label="Totals">
+    <div class="rc-totals-caption">
+      <strong>Totals</strong>
+      <span>Boys and girls are the learners marked present, including late. Those counts are complete only when every learner's gender was recorded at registration.</span>
+    </div>
+    <div class="rc-totals-scroll">
+      <table class="rc-totals-table">
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Present</th>
+            <th>Boys</th>
+            <th>Girls</th>
+            {% for status in day_totals.extra %}
+            <th>{{ status.name }}</th>
+            {% endfor %}
+            <th>Unmarked</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session in day_totals.sessions %}
+          <tr{% if session.day %} class="is-day"{% endif %}>
+            <th>{{ session.name }}</th>
+            <td class="is-present{% if session.present == 0 %} is-zero{% endif %}">{{ session.present }}</td>
+            <td class="{% if session.boys == 0 %}is-zero{% endif %}">{{ session.boys }}</td>
+            <td class="{% if session.girls == 0 %}is-zero{% endif %}">{{ session.girls }}</td>
+            {% for count in session.extra %}
+            <td class="is-{{ day_totals.extra[loop.index0].tone }}{% if count == 0 %} is-zero{% endif %}">{{ count }}</td>
+            {% endfor %}
+            <td class="{% if session.unmarked == 0 %}is-zero{% endif %}">{{ session.unmarked }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% elif selected_slot %}
+  <div class="rc-empty">
+    <i class="bi bi-calendar-x"></i>
+    <h6>No roll call on {{ weekday_label }}</h6>
+    {% if schedule %}
+    <ul class="rc-schedule">
+      {% for item in schedule %}
+      <li>{{ item.name }} · {{ item.days }} · {{ item.grades }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <p>
+      {% if recent_url %}
+      <a href="{{ recent_url }}">Open {{ recent_date.strftime('%A, %d %b') }}</a>
+      {% if can_manage %}
+      or <a href="{{ settings_url }}">change which days are marked</a>
+      {% endif %}.
+      {% elif can_manage %}
+      <a href="{{ settings_url }}">Change which days are marked</a>.
+      {% else %}
+      Ask a school admin to add a session for {{ weekday_label }}.
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+  {% endif %}
+</div>
+<div
+  id="uiBlocker"
+  class="ui-blocker d-none"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="uiBlockerTitle"
+  aria-describedby="uiBlockerMessage"
+  aria-busy="false"
+>
+  <div class="ui-blocker-panel">
+    <div class="ui-blocker-spinner" aria-hidden="true">
+      <span class="ui-blocker-ring"></span>
+      <span class="ui-blocker-ring ui-blocker-ring-delay"></span>
+      <span class="ui-blocker-core">
+        <i class="bi bi-clipboard-check"></i>
+      </span>
+    </div>
+    <div class="ui-blocker-result d-none" aria-hidden="true"></div>
+    <h6 id="uiBlockerTitle" class="ui-blocker-title">Please wait…</h6>
+    <p id="uiBlockerMessage" class="ui-blocker-message">Processing your request</p>
+    <div class="ui-blocker-progress" aria-hidden="true">
+      <div class="ui-blocker-progress-bar"></div>
+    </div>
+    <button type="button" class="btn btn-sm ui-blocker-dismiss d-none">Close</button>
+  </div>
+</div>
+<script>
+  function setBlockerLoading(message, sub) {
+    const blocker = document.getElementById("uiBlocker");
+    if (!blocker) return;
+    blocker.classList.remove("ui-blocker--success", "ui-blocker--error");
+    blocker.querySelector(".ui-blocker-spinner")?.classList.remove("d-none");
+    blocker.querySelector(".ui-blocker-progress")?.classList.remove("d-none");
+    blocker.querySelector(".ui-blocker-result")?.classList.add("d-none");
+    blocker.querySelector(".ui-blocker-dismiss")?.classList.add("d-none");
+    blocker.querySelector(".ui-blocker-title").textContent = message;
+    blocker.querySelector(".ui-blocker-message").textContent = sub;
+    const progressBar = blocker.querySelector(".ui-blocker-progress-bar");
+    if (progressBar) {
+      progressBar.classList.remove("is-determinate");
+      progressBar.style.width = "";
+      progressBar.style.animation = "";
+    }
+    blocker.classList.remove("d-none");
+    blocker.setAttribute("aria-busy", "true");
+    document.body.classList.add("ui-blocker-active");
+  }
+
+  function blockUI(message, sub) {
+    setBlockerLoading(message, sub);
+  }
+
+  function showBlockerResult(type, title, message, autoCloseMs) {
+    const blocker = document.getElementById("uiBlocker");
+    if (!blocker) return;
+    const closeAfter = autoCloseMs === undefined ? 2800 : autoCloseMs;
+    blocker.classList.remove("ui-blocker--success", "ui-blocker--error");
+    blocker.classList.add(type === "success" ? "ui-blocker--success" : "ui-blocker--error");
+    blocker.setAttribute("aria-busy", "false");
+    blocker.querySelector(".ui-blocker-spinner")?.classList.add("d-none");
+    blocker.querySelector(".ui-blocker-progress")?.classList.add("d-none");
+    const result = blocker.querySelector(".ui-blocker-result");
+    if (result) {
+      result.classList.remove("d-none");
+      result.innerHTML = type === "success"
+        ? '<i class="bi bi-check-circle-fill"></i>'
+        : '<i class="bi bi-x-circle-fill"></i>';
+    }
+    blocker.querySelector(".ui-blocker-title").textContent = title;
+    blocker.querySelector(".ui-blocker-message").textContent = message;
+    const dismissBtn = blocker.querySelector(".ui-blocker-dismiss");
+    if (dismissBtn) {
+      dismissBtn.classList.remove("d-none");
+      dismissBtn.onclick = unblockUI;
+    }
+    window.clearTimeout(showBlockerResult._timer);
+    if (closeAfter > 0) {
+      showBlockerResult._timer = window.setTimeout(unblockUI, closeAfter);
+    }
+  }
+
+  function unblockUI() {
+    const blocker = document.getElementById("uiBlocker");
+    if (!blocker) return;
+    window.clearTimeout(showBlockerResult._timer);
+    blocker.classList.add("d-none");
+    blocker.classList.remove("ui-blocker--success", "ui-blocker--error");
+    blocker.setAttribute("aria-busy", "false");
+    document.body.classList.remove("ui-blocker-active");
+  }
+
+  function filenameFromDisposition(header) {
+    if (!header) return "roll-call.pdf";
+    const match = header.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)/i);
+    if (!match || !match[1]) return "roll-call.pdf";
+    try {
+      return decodeURIComponent(match[1]);
+    } catch (error) {
+      return match[1];
+    }
+  }
+
+  function downloadSheet(url, title) {
+    blockUI(title, "Preparing the PDF…");
+    return fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(async function (response) {
+        const type = response.headers.get("Content-Type") || "";
+        if (!response.ok || type.indexOf("application/pdf") === -1) {
+          let message = "The sheet could not be generated.";
+          if (type.indexOf("application/json") !== -1) {
+            const body = await response.json().catch(function () { return {}; });
+            message = body.error || message;
+          }
+          throw new Error(message);
+        }
+        const blob = await response.blob();
+        const filename = filenameFromDisposition(response.headers.get("Content-Disposition"));
+        const link = document.createElement("a");
+        const objectUrl = window.URL.createObjectURL(blob);
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(objectUrl);
+        showBlockerResult("success", "Sheet downloaded", "The PDF is ready.");
+      })
+      .catch(function (error) {
+        showBlockerResult("error", "PDF failed", error.message || "The sheet could not be generated.");
+      });
+  }
+
+  (function () {
+    const search = document.getElementById("rcSearch");
+    if (search) {
+      search.addEventListener("input", function () {
+        const query = search.value.trim().toLowerCase();
+        document.querySelectorAll(".rc-learner").forEach(function (row) {
+          const text = row.getAttribute("data-search") || "";
+          row.hidden = Boolean(query) && text.indexOf(query) === -1;
+        });
+      });
+    }
+
+    const restAbsent = document.getElementById("rcRestAbsent");
+
+    function recount() {
+      let out = 0;
+      let unmarked = 0;
+      document.querySelectorAll(".rc-learner").forEach(function (row) {
+        const checked = row.querySelector("input[type='radio']:checked");
+        if (!checked) {
+          unmarked += 1;
+        } else if (checked.getAttribute("data-present") !== "1") {
+          out += 1;
+        }
+      });
+      const summary = document.getElementById("rcSummary");
+      if (summary) {
+        summary.textContent = unmarked
+          ? unmarked + " unmarked"
+          : out + " not present";
+      }
+      const node = document.getElementById("rcOut");
+      if (node) {
+        node.textContent = String(out);
+      }
+      if (restAbsent) {
+        restAbsent.disabled = unmarked === 0 && !restAbsent.checked;
+      }
+    }
+
+    const allPresent = document.getElementById("rcAllPresent");
+    let prior = null;
+    let restPrior = null;
+
+    function restApplied() {
+      if (!restAbsent || !restPrior) {
+        return false;
+      }
+      const statusId = restAbsent.getAttribute("data-status");
+      return learnerRows().every(function (row, index) {
+        const previous = restPrior[index] || "";
+        const current = chosenValue(row);
+        return previous ? current === previous : current === statusId;
+      });
+    }
+
+    function syncRest() {
+      if (!restAbsent) {
+        return;
+      }
+      restAbsent.checked = restApplied();
+    }
+
+    document.querySelectorAll(".rc-learner input[type='radio']").forEach(function (input) {
+      input.addEventListener("change", function () {
+        prior = null;
+        syncRest();
+        recount();
+        syncAll();
+      });
+    });
+
+    function learnerRows() {
+      return Array.from(document.querySelectorAll(".rc-learner"));
+    }
+
+    function chosenValue(row) {
+      const checked = row.querySelector("input[type='radio']:checked");
+      return checked ? checked.value : "";
+    }
+
+    function everyPresent() {
+      if (!allPresent) {
+        return false;
+      }
+      const statusId = allPresent.getAttribute("data-status");
+      const rows = learnerRows();
+      return rows.length > 0 && rows.every(function (row) {
+        return chosenValue(row) === statusId;
+      });
+    }
+
+    function applyStatus(statusId) {
+      learnerRows().forEach(function (row) {
+        const target = row.querySelector("input[type='radio'][value='" + statusId + "']");
+        if (target && !target.disabled) {
+          target.checked = true;
+        }
+      });
+    }
+
+    function restoreChoices(values) {
+      learnerRows().forEach(function (row, index) {
+        const previous = values[index] || "";
+        row.querySelectorAll("input[type='radio']").forEach(function (input) {
+          input.checked = previous !== "" && input.value === previous;
+        });
+      });
+    }
+
+    function syncAll() {
+      if (!allPresent) {
+        return;
+      }
+      allPresent.checked = everyPresent();
+    }
+
+    if (allPresent) {
+      syncAll();
+      allPresent.addEventListener("change", function () {
+        const statusId = allPresent.getAttribute("data-status");
+        if (allPresent.checked) {
+          prior = learnerRows().map(chosenValue);
+          restPrior = null;
+          applyStatus(statusId);
+        } else if (prior && prior.some(function (value) { return value !== statusId; })) {
+          restoreChoices(prior);
+          prior = null;
+        } else {
+          restoreChoices(learnerRows().map(function () { return ""; }));
+          prior = null;
+        }
+        syncRest();
+        recount();
+      });
+    }
+
+    if (restAbsent) {
+      restAbsent.addEventListener("change", function () {
+        const statusId = restAbsent.getAttribute("data-status");
+        if (restAbsent.checked) {
+          restPrior = learnerRows().map(chosenValue);
+          learnerRows().forEach(function (row) {
+            if (chosenValue(row)) {
+              return;
+            }
+            const target = row.querySelector("input[type='radio'][value='" + statusId + "']");
+            if (target && !target.disabled) {
+              target.checked = true;
+            }
+          });
+        } else if (restPrior) {
+          restoreChoices(restPrior);
+          restPrior = null;
+        }
+        prior = null;
+        syncAll();
+        recount();
+      });
+    }
+
+    recount();
+
+    document.querySelectorAll(".rc-view").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const panel = document.getElementById(button.getAttribute("aria-controls"));
+        if (!panel) {
+          return;
+        }
+        const open = button.getAttribute("aria-expanded") === "true";
+        button.setAttribute("aria-expanded", open ? "false" : "true");
+        panel.hidden = open;
+      });
+    });
+
+    if (search) {
+      search.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+        }
+      });
+    }
+
+    const form = document.getElementById("rcMarkForm");
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        const submitter = event.submitter;
+        if (!submitter || submitter.value !== "save") {
+          return;
+        }
+        event.preventDefault();
+        if (form.dataset.saving === "1") {
+          return;
+        }
+        form.dataset.saving = "1";
+        submitter.disabled = true;
+        blockUI("Saving roll call", "Saving this class…");
+        const body = new FormData(form);
+        body.set("action", "save");
+        fetch(form.getAttribute("action") || window.location.href, {
+          method: "POST",
+          body: body,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            Accept: "application/json",
+          },
+        })
+          .then(async function (response) {
+            const type = response.headers.get("Content-Type") || "";
+            const data = type.indexOf("application/json") !== -1
+              ? await response.json().catch(function () { return {}; })
+              : {};
+            if (!response.ok) {
+              throw new Error(data.error || "Roll call could not be saved.");
+            }
+            showBlockerResult(
+              "success",
+              "Roll call saved",
+              data.message || "This session is saved.",
+              0
+            );
+            window.setTimeout(function () {
+              window.location.reload();
+            }, 900);
+          })
+          .catch(function (error) {
+            form.dataset.saving = "0";
+            submitter.disabled = false;
+            showBlockerResult(
+              "error",
+              "Save failed",
+              error.message || "Roll call could not be saved."
+            );
+          });
+      });
+    }
+
+    document.querySelectorAll("[data-sheet]").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (link.dataset.busy === "1") {
+          return;
+        }
+        link.dataset.busy = "1";
+        const title = link.getAttribute("data-sheet") === "week"
+          ? "Generating week sheet"
+          : "Generating day sheet";
+        downloadSheet(link.href, title).finally(function () {
+          link.dataset.busy = "0";
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}

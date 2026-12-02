@@ -1,0 +1,288 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import render_flash_messages, sidebar %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='roll_call.css', v=37) }}" />
+{% endblock %}
+
+{% block side_nav %}
+{{ sidebar("Roll Call", current_user) }}
+{% endblock %}
+
+{% block main_content %}
+{{ render_flash_messages() }}
+
+<div class="rc-page">
+  <div class="app-page-title">
+    <div class="app-page-title-icon">
+      <i class="bi bi-sliders"></i>
+    </div>
+    <div class="app-page-title-content">
+      <h6 class="app-page-title-heading">Roll call settings</h6>
+      <span class="app-page-title-subtitle">{{ branch.branch_name }}</span>
+    </div>
+  </div>
+
+  {% include "roll_call/_nav.html" %}
+  {% include "roll_call/_scope.html" %}
+
+  <section class="rc-marker-panel">
+  <h6 class="rc-section-title">Who can mark</h6>
+  <p class="rc-meta">
+    Class teachers mark their own class. Add someone else only when another teacher should take the roll call.
+  </p>
+  {% if marker_slots and school_teachers %}
+  <form method="post" class="rc-marker-pick">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <label class="rc-field">
+      <span>Class</span>
+      <select name="slot" required>
+        <option value="">Choose a class</option>
+        {% for slot in marker_slots %}
+        <option value="{{ slot.token }}">{{ slot.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rc-field">
+      <span>Teacher</span>
+      <select name="teacher_id" required>
+        <option value="">Choose a teacher</option>
+        {% for teacher in school_teachers %}
+        <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="rc-btn" type="submit" name="action" value="assign_marker">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      Assign
+    </button>
+  </form>
+  {% elif not marker_slots %}
+  <p class="rc-meta">Add classes under Class Setup before assigning roll call.</p>
+  {% else %}
+  <p class="rc-meta">Add a teacher under School Staff before assigning roll call.</p>
+  {% endif %}
+  {% if marker_slots|selectattr("markers")|list %}
+  <div class="rc-marker-people">
+    {% for slot in marker_slots if slot.markers %}
+    {% for marker in slot.markers %}
+    <form method="post" class="rc-chip">
+      {{ roll_form.hidden_tag() }}
+      <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+      <input type="hidden" name="action" value="remove_marker" />
+      <input type="hidden" name="marker_id" value="{{ marker.id }}" />
+      <span>{{ marker.name }} · {{ slot.label }}</span>
+      <button type="submit" aria-label="Remove {{ marker.name }} from {{ slot.label }}" title="Remove">
+        <i class="bi bi-x" aria-hidden="true"></i>
+      </button>
+    </form>
+    {% endfor %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  </section>
+
+  <h6 class="rc-section-title">Sessions</h6>
+
+  <form method="post" class="rc-card rc-card-new">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="action" value="add_session" />
+    <label class="rc-field rc-field-grow">
+      <span>New session</span>
+      <input type="text" name="name" maxlength="40" required placeholder="Before break" />
+    </label>
+    <div class="rc-days">
+      {% for day in weekdays %}
+      <label>
+        <input type="checkbox" name="weekdays" value="{{ day.value }}" {% if day.value < 5 %}checked{% endif %} />
+        {{ day.label }}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="rc-scope">
+      <label>
+        <input type="radio" name="grade_scope" value="all" checked />
+        Every class
+      </label>
+      <label>
+        <input type="radio" name="grade_scope" value="selected" />
+        Selected classes
+      </label>
+    </div>
+    {% if grade_names %}
+    <div class="rc-grade-picks">
+      {% for grade in grade_names %}
+      <label>
+        <input type="checkbox" name="grades" value="{{ grade }}" />
+        {{ grade }}
+      </label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="rc-meta">Add classes under Class Setup before limiting a session to some grades.</p>
+    {% endif %}
+    <button class="rc-btn" type="submit"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add session</button>
+  </form>
+
+  {% for item in sessions %}
+  <form method="post" class="rc-card{% if not item.is_active %} is-off{% endif %}">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="session_id" value="{{ item.id }}" />
+    <div class="rc-card-head">
+      <label class="rc-field rc-field-grow">
+        <span>Name</span>
+        <input type="text" name="name" value="{{ item.name }}" maxlength="40" required />
+      </label>
+      <label class="rc-check">
+        <input type="checkbox" name="is_active" value="1" {% if item.is_active %}checked{% endif %} />
+        In use
+      </label>
+    </div>
+    <p class="rc-meta">{{ item.days }} · {{ item.grades_label }}</p>
+    <div class="rc-days">
+      {% for day in weekdays %}
+      <label>
+        <input
+          type="checkbox"
+          name="weekdays"
+          value="{{ day.value }}"
+          {% if day.value in item.weekdays %}checked{% endif %}
+        />
+        {{ day.label }}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="rc-scope">
+      <label>
+        <input type="radio" name="grade_scope" value="all" {% if item.all_grades %}checked{% endif %} />
+        Every class
+      </label>
+      <label>
+        <input type="radio" name="grade_scope" value="selected" {% if not item.all_grades %}checked{% endif %} />
+        Selected classes
+      </label>
+    </div>
+    {% if item.grade_options %}
+    <div class="rc-grade-picks">
+      {% for grade in item.grade_options %}
+      <label>
+        <input type="checkbox" name="grades" value="{{ grade.label }}" {% if grade.checked %}checked{% endif %} />
+        {{ grade.label }}
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="rc-card-actions">
+      <button class="rc-btn" type="submit" name="action" value="update_session"><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
+      {% if item.can_move_up %}
+      <button class="rc-btn secondary" type="submit" name="action" value="move_up" formnovalidate><i class="bi bi-arrow-up" aria-hidden="true"></i> Up</button>
+      {% endif %}
+      {% if item.can_move_down %}
+      <button class="rc-btn secondary" type="submit" name="action" value="move_down" formnovalidate><i class="bi bi-arrow-down" aria-hidden="true"></i> Down</button>
+      {% endif %}
+      <button
+        class="rc-btn ghost"
+        type="submit"
+        name="action"
+        value="delete_session"
+        formnovalidate
+        onclick="return confirm('Remove this session? If teachers have already saved it, turn it off instead.');"
+      >
+        <i class="bi bi-trash" aria-hidden="true"></i>
+        Remove
+      </button>
+    </div>
+  </form>
+  {% endfor %}
+
+  <h6 class="rc-section-title">Statuses</h6>
+  <p class="rc-meta">
+    The default status is what the All present switch uses. It stays the
+    default until you mark a different status.
+  </p>
+
+  <form method="post" class="rc-card rc-card-new">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="action" value="add_status" />
+    <div class="rc-status-add">
+      <label class="rc-field">
+        <span>Name</span>
+        <input type="text" name="name" maxlength="24" required placeholder="On trip" />
+      </label>
+      <label class="rc-field rc-code">
+        <span>Code</span>
+        <input type="text" name="code" maxlength="3" required placeholder="T" />
+      </label>
+    </div>
+    <div class="rc-scope">
+      <label class="rc-check">
+        <input type="checkbox" name="counts_as_present" value="1" />
+        Counts as present
+      </label>
+      <label class="rc-check">
+        <input type="checkbox" name="is_default" value="1" />
+        Default
+      </label>
+    </div>
+    <button class="rc-btn" type="submit"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add status</button>
+  </form>
+
+  {% for item in statuses %}
+  <form method="post" class="rc-card{% if not item.is_active %} is-off{% endif %}">
+    {{ roll_form.hidden_tag() }}
+    <input type="hidden" name="branch_id" value="{{ branch_id }}" />
+    <input type="hidden" name="status_id" value="{{ item.id }}" />
+    <div class="rc-card-head">
+      <label class="rc-field rc-field-grow">
+        <span>Name</span>
+        <input type="text" name="name" value="{{ item.name }}" maxlength="24" required />
+      </label>
+      <label class="rc-field rc-code">
+        <span>Code</span>
+        <input type="text" name="code" value="{{ item.code }}" maxlength="3" required />
+      </label>
+      <span class="rc-dot rc-tone-{{ item.tone }}"></span>
+    </div>
+    <div class="rc-scope">
+      <label class="rc-check">
+        <input type="checkbox" name="counts_as_present" value="1" {% if item.counts_as_present %}checked{% endif %} />
+        Counts as present
+      </label>
+      <label class="rc-check">
+        <input type="checkbox" name="is_default" value="1" {% if item.is_default %}checked{% endif %} />
+        Default
+      </label>
+      <label class="rc-check">
+        <input type="checkbox" name="is_active" value="1" {% if item.is_active %}checked{% endif %} />
+        In use
+      </label>
+    </div>
+    <div class="rc-card-actions">
+      <button class="rc-btn" type="submit" name="action" value="update_status"><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
+      {% if item.can_move_up %}
+      <button class="rc-btn secondary" type="submit" name="action" value="move_up" formnovalidate><i class="bi bi-arrow-up" aria-hidden="true"></i> Up</button>
+      {% endif %}
+      {% if item.can_move_down %}
+      <button class="rc-btn secondary" type="submit" name="action" value="move_down" formnovalidate><i class="bi bi-arrow-down" aria-hidden="true"></i> Down</button>
+      {% endif %}
+      <button
+        class="rc-btn ghost"
+        type="submit"
+        name="action"
+        value="delete_status"
+        formnovalidate
+        onclick="return confirm('Remove this status? If teachers have used it, turn it off instead.');"
+      >
+        <i class="bi bi-trash" aria-hidden="true"></i>
+        Remove
+      </button>
+    </div>
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}
