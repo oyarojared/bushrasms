@@ -289,34 +289,11 @@ current_user) }} {% endblock %} {% block main_content %}
   </footer>
 </div>
 
-<!-- Mobile sticky primary actions -->
-<div class="teacher-mobile-actions d-md-none">
-  {% if current_user.class_teacher_assignments %}
-  <a
-    href="{{ url_for('admin.my_class') }}"
-    class="teacher-mobile-cta teacher-mobile-cta-secondary"
-    aria-label="My class"
-  >
-    <i class="bi bi-people-fill" aria-hidden="true"></i>
-    My class
-  </a>
-  {% endif %}
-  <a
-    href="{{ url_for('admin.assessment_dash') }}"
-    class="teacher-mobile-cta"
-    aria-label="Enter marks"
-  >
-    <i class="bi bi-pencil-square" aria-hidden="true"></i>
-    Enter Marks
-  </a>
-</div>
-
 <style>
   .teacher-portal-page {
     max-width: 100%;
     overflow-x: clip;
     overscroll-behavior-x: none;
-    padding-bottom: 2.4rem;
   }
 
   .main-content:has(.teacher-portal-page) {
@@ -768,64 +745,7 @@ current_user) }} {% endblock %} {% block main_content %}
     font-size: 0.68rem;
   }
 
-  .teacher-mobile-actions {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-    z-index: 1025;
-    display: flex;
-    gap: 0;
-    background: #fff;
-    border-top: 1px solid #f0d4d4;
-  }
-
-  .teacher-mobile-cta {
-    flex: 1 1 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-height: 34px;
-    padding: 0 8px;
-    border-radius: 0;
-    background: #ff7979;
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-decoration: none;
-    box-shadow: none;
-  }
-
-  .teacher-mobile-cta i {
-    font-size: 0.85rem;
-  }
-
-  .teacher-mobile-cta-secondary {
-    background: #fff !important;
-    color: #b45353 !important;
-    border: 0;
-    border-right: 1px solid #f0d4d4;
-    box-shadow: none;
-  }
-
-  .teacher-mobile-cta:hover,
-  .teacher-mobile-cta:focus {
-    color: #fff;
-    background: #f56868;
-  }
-
-  .teacher-mobile-cta-secondary:hover,
-  .teacher-mobile-cta-secondary:focus {
-    color: #c95f5f;
-    background: #fff5f5;
-  }
-
   @media (max-width: 767.98px) {
-    .teacher-portal-page {
-      padding-bottom: 2.6rem;
-    }
-
     .teacher-hero-body {
       flex-direction: column;
       align-items: flex-start;
