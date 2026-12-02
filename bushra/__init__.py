@@ -67,7 +67,6 @@ def create_app(config_object=None):
 
     @app.context_processor
     def inject_branch_data():
-        from .modules.admin.utils.subscription import subscription_for_branch
         from .modules.admin.utils.branch_utils import user_can_select_branch
 
         if not has_request_context() or not getattr(
@@ -76,14 +75,12 @@ def create_app(config_object=None):
             return {}
 
         if user_can_select_branch():
-            return {"target_branch_info": None, "subscription": None}
+            return {"target_branch_info": None}
 
         branch = Branch.query.get(current_user.branch_id)
-        show_sub = bool(branch and getattr(current_user, "is_admin", False))
 
         return {
             "target_branch_info": branch,
-            "subscription": subscription_for_branch(branch) if show_sub else None,
         }
 
     if not os.path.exists("logs"):

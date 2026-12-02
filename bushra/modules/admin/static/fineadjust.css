@@ -893,6 +893,7 @@
   font-weight: 500;
   letter-spacing: 0.35px;
   line-height: 1.2;
+  text-align: center;
 
   color: rgba(255, 255, 255, 0.75);
 
@@ -916,61 +917,61 @@
     min-height: 50px;
     height: 50px;
 
-    justify-content: center !important;
+    justify-content: flex-start !important;
+    gap: 8px;
   }
 
-  /* Logo */
   .brand-logo {
-    position: absolute;
+    position: static;
 
-    left: 6px;
-    top: 50%;
-
-    transform: translateY(-50%);
-
-    width: 36px;
-    height: 36px;
-
-    flex-basis: 36px;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
   }
 
-  /* Text centered independently */
   .brand-content {
-    width: 100%;
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
 
-    padding: 0 52px 0 44px;
+    padding: 0;
 
-    text-align: center;
+    text-align: left;
   }
 
   .school-heading {
-    font-size: 0.95rem;
-    line-height: 1.05;
-    gap: 0.25em;
+    justify-content: flex-start;
+    text-align: left !important;
 
-    text-align: center;
+    font-size: 1.28rem;
+    font-weight: 800;
+    line-height: 1;
+    gap: 0.22em;
   }
 
   .brand-wordmark {
-    letter-spacing: -0.04em;
+    font-weight: 800;
+    letter-spacing: -0.045em;
   }
 
   .brand-wordmark::after {
-    height: 1.5px;
-    bottom: 0;
+    height: 2px;
+    bottom: -1px;
   }
 
   .brand-suffix {
-    font-size: 0.54em;
+    font-size: 0.7em;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.92);
   }
 
   .brand-tagline {
-    margin-top: 2px;
+    margin-top: 1px;
 
-    font-size: 0.58rem;
+    font-size: 0.6rem;
     line-height: 1.15;
 
-    text-align: center;
+    text-align: left !important;
   }
 }
 
@@ -991,26 +992,22 @@
   }
 
   .brand-logo {
-    left: 5px;
-
-    width: 33px;
-    height: 33px;
-
-    flex-basis: 33px;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
   }
 
   .brand-content {
-    padding-left: 40px;
-    padding-right: 50px;
+    padding: 0;
   }
 
   .school-heading {
-    font-size: 0.86rem;
-    gap: 0.22em;
+    font-size: 1.24rem;
+    gap: 0.2em;
   }
 
   .brand-suffix {
-    font-size: 0.52em;
+    font-size: 0.7em;
   }
 
   .brand-tagline {
@@ -2190,6 +2187,21 @@
 
   .school-heading {
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .school-heading {
+    justify-content: flex-start;
+    text-align: left !important;
+    font-size: 1.28rem;
+    font-weight: 800;
+  }
+}
+
+@media (max-width: 400px) {
+  .school-heading {
+    font-size: 1.24rem;
   }
 }
 
