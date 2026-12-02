@@ -590,6 +590,7 @@
     {% set totals = namespace(marks=0, points=0, out_of=0) %}
     {% set subject_count = student.subjects|length %}
     {% set max_points = subject_count * data.max_points %}
+    {% set show_previous = student.previous_exam_name or student.subjects|selectattr("previous_mark")|list %}
 
     <div class="report-card">
 
@@ -669,8 +670,10 @@
             <colgroup>
                 <col class="col-code" />
                 <col class="col-subject" />
+                {% if show_previous %}
                 <col class="col-prev" />
                 <col class="col-change" />
+                {% endif %}
                 <col class="col-marks" />
                 <col class="col-level" />
                 <col class="col-pts" />
@@ -681,10 +684,12 @@
                 <tr>
                     <th>Code</th>
                     <th class="text-center">Learning area</th>
+                    {% if show_previous %}
                     <th class="quiet prev-name">
                         {{ student.previous_exam_name or "Prev. Assessment" }}
                     </th>
                     <th class="quiet">Change</th>
+                    {% endif %}
                     <th class="mark-now marks-focus">Marks</th>
                     <th>Level</th>
                     <th>Pts</th>
@@ -701,8 +706,10 @@
                 <tr>
                     <td>{{ sub.subject_code }}</td>
                     <td class="text-left text-upper" title="{{ sub.subject_name }}">{{ sub.subject_name }}</td>
+                    {% if show_previous %}
                     <td class="prev-mark">{% if sub.previous_mark %}{% set prior = sub.previous_mark|string %}{% if '/' in prior %}{{ prior.split('/')[0] }}<span class="prev-out">/{{ prior.split('/')[1] }}</span>{% else %}{{ prior }}{% endif %}{% else %}—{% endif %}</td>
                     <td class="{% if sub.change and sub.change.startswith('+') %}mark-up{% elif sub.change and sub.change.startswith('-') %}mark-down{% else %}mark-same{% endif %}">{{ sub.change or '—' }}</td>
+                    {% endif %}
                     <td class="mark-now marks-focus">{% if sub.marks is not none %}{{ sub.marks|int }}<span class="out-of">/{{ (sub.marks_out_of or 100)|int }}</span>{% else %}—{% endif %}</td>
                     <td>{{ sub.performance_level or '—' }}</td>
                     <td>{{ sub.points or '—' }}</td>
@@ -761,6 +768,7 @@
 
                     <tr class="total-row">
                         <td colspan="2">TOTAL</td>
+                        {% if show_previous %}
                         <td class="prev-mark">
                             {% if student.previous_exam_out_of %}
                             <span class="prev-total">{{ student.previous_exam_marks|round(0)|int }}<span class="prev-out">/{{ student.previous_exam_out_of }}</span></span><br>
@@ -770,6 +778,7 @@
                             {% else %}—{% endif %}
                         </td>
                         <td class="{% if total_change.label and total_change.label.startswith('+') %}mark-up{% elif total_change.label and total_change.label.startswith('-') %}mark-down{% else %}mark-same{% endif %}">{{ total_change.label or '—' }}</td>
+                        {% endif %}
 
                         <!-- MARKS -->
                         <td class="mark-now marks-focus">

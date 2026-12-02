@@ -346,3 +346,69 @@ def test_one_mark_drop_on_the_same_total_is_not_rounded_to_zero(app):
     total_row = html[html.index('class="total-row"'):]
     assert ">-1<" in total_row
     assert "mark-down" in total_row
+
+
+def test_report_omits_previous_columns_when_the_learner_has_no_earlier_exam(app):
+    data = {
+        "branch": {
+            "name": "CBC School",
+            "logo": None,
+            "motto": None,
+            "email": "a@b.c",
+            "class_name": "Grade 6",
+        },
+        "exam": {"name": "End Term", "term": "III", "year": 2026},
+        "max_points": 4,
+        "grading_boundaries": [],
+        "students": [
+            {
+                "fullname": "AMINA OTIENO",
+                "admission_number": 10,
+                "assessment_no": None,
+                "gender": "Female",
+                "stream": "A",
+                "pathway": None,
+                "passport_path": "",
+                "class_teacher": "Ms A",
+                "overall_position": 1,
+                "class_total": 1,
+                "stream_position": 1,
+                "stream_total": 1,
+                "previous_exam_name": None,
+                "previous_exam_grade": None,
+                "previous_exam_marks": None,
+                "previous_exam_out_of": None,
+                "subjects": [
+                    {
+                        "subject_code": "SCI",
+                        "subject_name": "Science",
+                        "marks": 80,
+                        "marks_out_of": 100,
+                        "previous_mark": None,
+                        "change": None,
+                        "performance_level": "ME",
+                        "points": 3,
+                        "descriptor": "Meets expectation",
+                        "teacher_initials": "A.B",
+                    }
+                ],
+                "recent_exams": [],
+            }
+        ],
+    }
+    with app.app_context():
+        html = render_template(
+            "academics/report_card.html",
+            data=data,
+            school=SimpleNamespace(school_code="CB001"),
+            include_ranking=False,
+            opening_date=None,
+        )
+
+    header = html[html.index('class="marks-table"'):html.index("</thead>")]
+    assert "Change" not in header
+    assert "Prev. Assessment" not in header
+    assert '<col class="col-prev"' not in html
+    assert ">Marks<" in header
+    assert "Science" in html
+    assert "No earlier results on record." in html
