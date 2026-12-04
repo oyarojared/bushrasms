@@ -109,6 +109,7 @@ def snapshot_bundle(bundle):
         bundle["school"] = {
             "school_code": getattr(school, "school_code", None),
             "email": getattr(school, "email", None),
+            "motto": getattr(school, "motto", None),
         }
     return bundle
 

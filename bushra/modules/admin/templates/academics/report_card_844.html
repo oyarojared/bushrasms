@@ -62,8 +62,20 @@ body {
 }
 
 .rc-logo-wrap {
-    width: 86px;
+    width: 104px;
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.rc-motto {
+    margin: 4px 0 0;
+    font-size: 9px;
+    line-height: 1.2;
+    text-align: center;
+    color: #6b5b52;
+    letter-spacing: 0.02em;
 }
 
 .rc-passport-wrap {
@@ -71,13 +83,23 @@ body {
     flex-shrink: 0;
 }
 
-.rc-logo {
+.rc-logo-frame {
     width: 86px;
     height: 86px;
+    padding: 4px;
+    border: 1px solid #e4ddd8;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+}
+
+.rc-logo {
+    max-width: 100%;
+    max-height: 100%;
     object-fit: contain;
     display: block;
-    border: none;
-    background: transparent;
 }
 
 .rc-passport {
@@ -126,29 +148,30 @@ body {
     line-height: 1.15;
 }
 
-.rc-school-code {
-    margin: 0;
-    font-size: 10.5px;
+.rc-school-contact {
+    margin: 3px 0 0;
+    font-size: 10px;
+    line-height: 1.35;
     color: #6b5b52;
-    letter-spacing: 0.05em;
+    font-weight: 500;
 }
 
-.rc-school-contact {
-    margin: 2px 0 4px;
-    font-size: 10.5px;
-    color: #1e6bd6;
-    font-weight: 600;
+.rc-exam-block {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid #eadfd8;
 }
 
 .rc-exam-title {
-    margin: 3px 0 0;
-    font-size: 12.5px;
+    margin: 0;
+    font-size: 12px;
     font-weight: 700;
+    letter-spacing: 0.04em;
     color: #374151;
 }
 
 .rc-exam-meta {
-    margin: 2px 0 0;
+    margin: 3px 0 0;
     font-size: 10.5px;
     color: #6b7280;
 }
@@ -240,6 +263,39 @@ body {
     font-weight: 600;
     text-transform: uppercase;
     font-size: 10px;
+}
+
+.rc-table th.rc-prev-head {
+    background: #f3eeea;
+    color: #8a7568;
+    border-color: #e4d5cc;
+    font-size: 8px;
+    font-weight: 600;
+    white-space: normal;
+    line-height: 1.15;
+}
+
+.rc-prev {
+    color: #8a7568;
+    background: #faf8f6;
+    font-size: 9px;
+}
+
+.rc-change-up {
+    color: #1e7a45;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.rc-change-down {
+    color: #923006;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.rc-change-same {
+    color: #8a7568;
+    font-size: 9px;
 }
 
 .marks-scored {
@@ -596,31 +652,41 @@ body {
 {% set max_mark = scored_subjects | map(attribute='marks') | max if scored_subjects else 0 %}
 {% set subject_count = student.subjects | length %}
 {% set attempted_count = scored_subjects | length %}
+{% set show_previous = student.previous_exam_name %}
 
 <div class="report-card">
     <div class="rc-card-body">
     <div class="rc-header">
         <div class="rc-logo-wrap">
             {% if student.school_logo %}
-            <img src="{{ student.school_logo }}" alt="School logo" class="rc-logo">
+            <div class="rc-logo-frame">
+                <img src="{{ student.school_logo }}" alt="School logo" class="rc-logo">
+            </div>
             {% else %}
             <div class="rc-logo-placeholder">School Logo</div>
+            {% endif %}
+            {% set school_motto = (school.motto or '')|trim if school else '' %}
+            {% if school_motto %}
+            <p class="rc-motto">{{ school_motto | upper }}</p>
             {% endif %}
         </div>
 
         <div class="rc-school">
             <h2>{{ student.branch_name }}</h2>
-            {% if school and school.school_code %}
-            <p class="rc-school-code">{{ school.school_code | upper }}</p>
-            {% endif %}
-            {% if school and school.email %}
-            <p class="rc-school-contact">Email: {{ school.email }}</p>
-            {% endif %}
-            <p class="rc-exam-title">{{ student.exam.name | upper }}</p>
-            <p class="rc-exam-meta">
-                Term {{ student.exam.term }} · {{ student.exam.year }} ·
-                {{ student.class }}{% if student.stream %} · {{ student.stream }}{% endif %}
+            {% set school_address = (school.school_code or '')|trim if school else '' %}
+            {% set school_email = (school.email or '')|trim if school else '' %}
+            {% if school_address or school_email %}
+            <p class="rc-school-contact">
+                {% if school_address %}{{ school_address | upper }}{% endif %}{% if school_address and school_email %} · {% endif %}{% if school_email %}{{ school_email }}{% endif %}
             </p>
+            {% endif %}
+            <div class="rc-exam-block">
+                <p class="rc-exam-title">{{ student.exam.name | upper }}</p>
+                <p class="rc-exam-meta">
+                    Term {{ student.exam.term }} · {{ student.exam.year }} ·
+                    {{ student.class }}{% if student.stream %} · {{ student.stream }}{% endif %}
+                </p>
+            </div>
         </div>
 
         <div class="rc-passport-wrap">
@@ -662,6 +728,10 @@ body {
             <tr>
                 <th>Code</th>
                 <th>Subject</th>
+                {% if show_previous %}
+                <th class="rc-prev-head">{{ student.previous_exam_name }}</th>
+                <th class="rc-prev-head">Change</th>
+                {% endif %}
                 <th>Marks</th>
                 <th>Grade</th>
                 <th>Pts</th>
@@ -674,6 +744,16 @@ body {
             <tr>
                 <td>{{ s.code or "—" }}</td>
                 <td class="text-left rc-subject-name">{{ s.subject }}</td>
+                {% if show_previous %}
+                <td class="rc-prev">
+                    {% if s.previous_marks is not none %}
+                    {{ s.previous_marks | int }}{% if s.previous_out_of and s.previous_out_of != 100 %}<span class="marks-denom">/{{ s.previous_out_of }}</span>{% endif %}
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="{% if s.change and s.change.startswith('+') %}rc-change-up{% elif s.change and s.change.startswith('-') %}rc-change-down{% else %}rc-change-same{% endif %}">{{ s.change or "—" }}</td>
+                {% endif %}
                 <td>
                     {% if s.marks is not none %}
                     <span class="marks-scored">{{ s.marks | int }}</span><span class="marks-denom">/100</span>

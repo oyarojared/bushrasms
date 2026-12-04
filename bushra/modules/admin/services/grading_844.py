@@ -14,7 +14,10 @@ from .report import (
     exam_rank_sort_key,
     load_class_students_for_report,
     sitting_stream_by_student,
+    _change_label,
+    _is_secondary_exam_class,
     _lesson_for_subject,
+    _mark_percent,
     _paper_for_subject,
 )
 
@@ -305,6 +308,66 @@ def _exam_chronological_key(exam):
     return (exam.year, _term_sort_key(exam.term), (exam.name or "").lower())
 
 
+def _844_exam_sort_key(year, term, name, exam_id):
+    return (
+        int(year or 0),
+        _term_sort_key(term),
+        (name or "").lower(),
+        int(exam_id or 0),
+    )
+
+
+def previous_844_subject_marks(student_ids, current_exam_id):
+    """The 8-4-4 exam just before this one, with each subject's mark."""
+    if not student_ids or not current_exam_id:
+        return {}
+
+    current = db.session.get(Exam, current_exam_id)
+    if current is None:
+        return {}
+    current_key = _844_exam_sort_key(current.year, current.term, current.name, current.id)
+
+    rows = (
+        db.session.query(StudentExamMark, ExamPaper, Exam, BranchClasses, Subject)
+        .join(ExamPaper, StudentExamMark.exam_paper_id == ExamPaper.id)
+        .join(Exam, ExamPaper.exam_id == Exam.id)
+        .join(BranchClasses, ExamPaper.class_id == BranchClasses.id)
+        .join(Subject, ExamPaper.subject_id == Subject.id)
+        .filter(StudentExamMark.student_id.in_(list(student_ids)))
+        .all()
+    )
+
+    best_exam = {}
+    by_subject = {}
+    for mark, paper, exam, school_class, subject in rows:
+        if mark.marks is None or not _is_secondary_exam_class(school_class.grade_form):
+            continue
+        sort_key = _844_exam_sort_key(exam.year, exam.term, exam.name, exam.id)
+        if sort_key >= current_key:
+            continue
+        chosen = best_exam.get(mark.student_id)
+        if chosen is None or sort_key > chosen[0]:
+            best_exam[mark.student_id] = (sort_key, exam.id, exam.name)
+        by_subject[(mark.student_id, exam.id, subject.id)] = {
+            "marks": float(mark.marks),
+            "out_of": int(paper.marks_out_of or 100),
+            "percent": _mark_percent(mark.marks, paper.marks_out_of),
+        }
+
+    chosen = {}
+    for student_id, (_sort_key, exam_id, exam_name) in best_exam.items():
+        subjects = {
+            subject_id: item
+            for (owner_id, sitting_id, subject_id), item in by_subject.items()
+            if owner_id == student_id and sitting_id == exam_id
+        }
+        chosen[student_id] = {
+            "name": exam_name,
+            "subjects": subjects,
+        }
+    return chosen
+
+
 def _collect_844_point_rows(student, exam):
     """Collect subject point rows for aggregate grading on one exam."""
     branch = student.branch
@@ -510,6 +573,7 @@ def _build_844_class_context(branch_id, class_id, exam_id, students):
         "class_teachers_by_stream": class_teachers_by_stream,
         "marks_by_student_exam_subject": marks_by_student_exam_subject,
         "exams_by_id": exams_by_id,
+        "previous_by_student": previous_844_subject_marks(student_ids, exam_id),
     }
 
 
@@ -638,12 +702,18 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
 
     subjects = []
     all_subject_points = []
+    if ctx is None:
+        prior_exam = previous_844_subject_marks([student.id], exam.id).get(student.id) or {}
+    else:
+        prior_exam = (ctx.get("previous_by_student") or {}).get(student.id) or {}
+    prior_subjects = prior_exam.get("subjects") or {}
 
     report_subjects.sort(key=lambda item: form34_report_subject_sort_key(item.name))
 
     for subject in report_subjects:
         marks = None
         lesson = None
+        current_out_of = 100
 
         if ctx is None:
             exam_paper = (
@@ -670,6 +740,7 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
                 )
 
             if exam_paper:
+                current_out_of = exam_paper.marks_out_of or 100
                 mark = (
                     StudentExamMark.query
                     .filter_by(
@@ -706,6 +777,7 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
                 ctx["papers_by_stream_subject"], stream_key, subject.id
             )
             if paper:
+                current_out_of = paper.marks_out_of or 100
                 marks = ctx["marks_by_student_subject"].get((student.id, subject.id))
 
             lesson = _lesson_for_subject(
@@ -713,6 +785,8 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
             )
 
         teacher = lesson.teacher if lesson else None
+        prior_subject = prior_subjects.get(subject.id) or {}
+        change = _change_label(marks, current_out_of, prior_subject.get("percent"))
         if marks is None:
             grade, points, comment = None, None, None
         else:
@@ -734,6 +808,9 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
             "teacher": teacher.fullname if teacher else None,
             "teacher_initials": teacher_initials(teacher),
             "comment": comment,
+            "previous_marks": prior_subject.get("marks"),
+            "previous_out_of": prior_subject.get("out_of"),
+            "change": change,
         })
 
     # ==========================
@@ -776,6 +853,7 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
             "term": exam.term,
         },
         "subjects": subjects,
+        "previous_exam_name": prior_exam.get("name"),
         "summary": {
             "total_points": total_points,
             "mean_score": mean_score,
