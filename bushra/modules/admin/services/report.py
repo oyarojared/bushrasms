@@ -350,6 +350,10 @@ def _report_student_options():
     )
 
 
+class NoExamMarks(ValueError):
+    """No report card: the learner, or everyone in the selection, has no mark."""
+
+
 def student_ids_who_sat_exam(branch_id, class_id, exam_id):
     rows = (
         db.session.query(StudentExamMark.student_id)
@@ -793,17 +797,20 @@ def get_report_card_data(branch_id, class_id, exam_id, stream=None, student_id=N
         else None
     )
 
-    # ------------------------------------------------------------------
-    # IMPORTANT:
-    # Always load ALL students in the class.
-    # Ranking is calculated before filtering by stream or student.
-    # ------------------------------------------------------------------
+    # Rank and print only learners who have a mark for this exam.
+    # A score of 0 still counts. Someone with no mark is not built.
     students = load_class_students_for_report(
         branch_id,
         class_id,
         include_student_id=student_id,
         exam_id=exam_id,
     )
+    sat_ids = student_ids_who_sat_exam(branch_id, class_id, exam_id)
+    if student_id and int(student_id) not in sat_ids:
+        raise NoExamMarks("This learner has no marks for this exam.")
+    students = [learner for learner in students if learner.id in sat_ids]
+    if not students:
+        raise NoExamMarks("No learner has marks for this exam.")
     sitting_streams = (
         sitting_stream_by_student(branch_id, class_id, exam_id)
         if student_id else {}
@@ -1024,6 +1031,9 @@ def get_report_card_data(branch_id, class_id, exam_id, stream=None, student_id=N
         ]
     else:
         output_students = overall_students
+
+    if not output_students:
+        raise NoExamMarks("No learner has marks for this exam.")
 
     recent_exams = recent_cbe_exam_summaries(
         [student["id"] for student in output_students],

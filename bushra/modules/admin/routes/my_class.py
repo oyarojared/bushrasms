@@ -1,6 +1,7 @@
 from flask import flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from urllib.parse import quote
+from ..services.report import NoExamMarks
 from ..services.report_pdf import build_report_bundle, render_bundle_pdf
 
 from ....modals.assessment_db import Exam
@@ -253,6 +254,15 @@ def my_class_student_report_pdf(student_id):
 
     try:
         pdf = _render_student_report_pdf(student, exam_id)
+    except NoExamMarks as exc:
+        flash(str(exc), "warning")
+        return redirect(
+            url_for(
+                "admin.my_class_student",
+                student_id=student.id,
+                assignment=selected.id if selected else None,
+            )
+        )
     except Exception:
         flash(
             "Could not generate that report card. Marks or grading may still be incomplete.",

@@ -12,7 +12,7 @@ from ....modals.students_db import Student
 from .grades import live_class_name
 from .grading_844 import generate_class_reports, normalize_form_name
 from .pdf_render import render_html_chunks_to_pdf, render_html_to_pdf
-from .report import get_report_card_data
+from .report import NoExamMarks, get_report_card_data
 
 CHUNK_SIZE = 4
 
@@ -55,6 +55,7 @@ def build_report_bundle(branch_id, class_id, exam_id, stream=None, student_id=No
                 exam_id=exam_id,
                 stream=stream,
                 include_student_id=int(student_id),
+                skip_without_marks=True,
             )
             report_data = [
                 report for report in class_reports
@@ -68,6 +69,7 @@ def build_report_bundle(branch_id, class_id, exam_id, stream=None, student_id=No
                 class_id=class_id,
                 exam_id=exam_id,
                 stream=stream,
+                skip_without_marks=True,
             )
         template = "academics/report_card_844.html"
     else:
@@ -80,8 +82,8 @@ def build_report_bundle(branch_id, class_id, exam_id, stream=None, student_id=No
         )
         template = "academics/report_card.html"
 
-    if not report_data:
-        raise ValueError("No report data generated")
+    if not _student_rows(template, report_data):
+        raise NoExamMarks("No learner has marks for this exam.")
 
     extras = {
         "include_ranking": True if is_844 else include_ranking,

@@ -13,7 +13,9 @@ from .report import (
     build_pdf_image_data_uri,
     exam_rank_sort_key,
     load_class_students_for_report,
+    NoExamMarks,
     sitting_stream_by_student,
+    student_ids_who_sat_exam,
     _change_label,
     _is_secondary_exam_class,
     _lesson_for_subject,
@@ -867,7 +869,14 @@ def generate_student_report(student: Student, exam: Exam, ctx=None, stream_overr
     }
 
 
-def generate_class_reports(branch_id, class_id, stream, exam_id, include_student_id=None):
+def generate_class_reports(
+    branch_id,
+    class_id,
+    stream,
+    exam_id,
+    include_student_id=None,
+    skip_without_marks=False,
+):
     exam = Exam.query.get(exam_id)
     include_id = int(include_student_id) if include_student_id else None
 
@@ -877,6 +886,13 @@ def generate_class_reports(branch_id, class_id, stream, exam_id, include_student
         include_student_id=include_student_id,
         exam_id=exam_id,
     )
+    if skip_without_marks:
+        sat_ids = student_ids_who_sat_exam(branch_id, class_id, exam_id)
+        if include_id and include_id not in sat_ids:
+            raise NoExamMarks("This learner has no marks for this exam.")
+        all_students = [learner for learner in all_students if learner.id in sat_ids]
+        if not all_students:
+            raise NoExamMarks("No learner has marks for this exam.")
 
     ctx = _build_844_class_context(branch_id, class_id, exam_id, all_students)
     sitting_streams = (
