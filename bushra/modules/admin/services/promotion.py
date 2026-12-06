@@ -73,6 +73,38 @@ def class_year_has_enrollments(branch_id, class_id, year):
     )
 
 
+def live_year_for_class(branch_id, class_id):
+    """Year the learners still sitting in this class are in."""
+    latest = (
+        db.session.query(func.max(Student.current_year))
+        .filter(
+            Student.branch_id == branch_id,
+            Student.class_id == class_id,
+            not_completed_clause(),
+        )
+        .scalar()
+    )
+    if latest:
+        return int(latest)
+    return None
+
+
+def exam_uses_saved_cohort(branch_id, class_id, exam):
+    """
+    Saved enrollment replaces the live class only for a year the class
+    has already left. The year the class is still in lists whoever is
+    in the room, including a learner added today.
+    """
+    if exam is None or not getattr(exam, "year", None):
+        return False
+    if not class_year_has_enrollments(branch_id, class_id, exam.year):
+        return False
+    live_year = live_year_for_class(branch_id, class_id)
+    if live_year is None:
+        return True
+    return int(exam.year) < live_year
+
+
 def attach_year_placement(students, year):
     """Remember the class stream and status saved for this year."""
     if not students:
@@ -113,11 +145,13 @@ def cohort_for_exam(branch_id, class_id, exam_id, stream=None):
     """
     Learners who belong on an exam screen.
 
-    A year that has been saved uses that enrollment. Otherwise the live
-    class is used, which leaves completed learners off the list.
+    A year the class has already left uses that enrollment. The year
+    the class is still in uses the live class, so a new admission sits
+    with the learners who were already there. Completed learners stay
+    off the live list.
     """
     exam = db.session.get(Exam, exam_id) if exam_id else None
-    if exam is not None and class_year_has_enrollments(branch_id, class_id, exam.year):
+    if exam_uses_saved_cohort(branch_id, class_id, exam):
         students = enrolled_students_query(
             branch_id, class_id, exam.year, stream=stream
         ).all()

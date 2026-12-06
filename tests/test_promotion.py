@@ -5,6 +5,7 @@ from ..bushra.modals.branches_db import Branch, BranchClasses
 from ..bushra.modals.staff_db import SuperAdminBranch, Teacher
 from ..bushra.modals.students_db import Student, StudentEnrollment, StudentSubjectAllocation
 from ..bushra.modals.subjects_db import Subject, SubjectEligibility
+from ..bushra.modules.admin.routes.api import _subject_entry_students
 from ..bushra.modules.admin.routes.students import serialize_students
 from ..bushra.modules.admin.services.leaving_certificate import is_leaving_certificate_eligible
 from ..bushra.modules.admin.services.promotion import (
@@ -157,6 +158,10 @@ def test_grade_2_moves_and_keeps_the_old_year(db):
     assert mark.marks == 72
     assert paper.class_id == grade2.id
     assert exam.year == 2026
+
+    old_cohort, historical = cohort_for_exam(branch.id, grade2.id, exam.id)
+    assert historical is True
+    assert [learner.id for learner in old_cohort] == [amina.id]
 
 
 def test_repeater_stays_and_form_4_completes(db):
@@ -336,6 +341,55 @@ def test_move_updates_the_current_year_and_keeps_the_old_one(db):
     assert upsert_old.year == 2025
     assert upsert_old.class_id == grade2.id
     assert _enrollment(learner, 2026).class_id == grade3.id
+
+
+def test_new_admission_stays_with_the_class_on_an_open_year_exam(db):
+    branch = _branch(db)
+    grade2 = _class(db, branch, "Grade 2")
+    subject = _subject(db, "Mathematics", "MAT")
+    earlier = _student(db, branch, grade2, "Asha Njeri", 30)
+    also = _student(db, branch, grade2, "Bora Kip", 31)
+    for learner in (earlier, also):
+        db.session.add(
+            StudentSubjectAllocation(student_id=learner.id, subject_id=subject.id)
+        )
+    exam, _paper = _mark(db, branch, grade2, earlier, subject, marks=50)
+    db.session.commit()
+
+    before, historical = cohort_for_exam(branch.id, grade2.id, exam.id)
+    assert historical is False
+    assert {learner.id for learner in before} == {earlier.id, also.id}
+
+    newcomer = Student(
+        fullname="Chichi Moraa",
+        admission_number=32,
+        branch_id=branch.id,
+        class_id=grade2.id,
+        stream="A",
+        date_of_admission=date(2020, 3, 1),
+    )
+    db.session.add(newcomer)
+    db.session.flush()
+    sync_current_enrollment(newcomer)
+    db.session.add(
+        StudentSubjectAllocation(student_id=newcomer.id, subject_id=subject.id)
+    )
+    db.session.commit()
+
+    assert newcomer.current_year == 2026
+    assert StudentEnrollment.query.filter_by(class_id=grade2.id, year=2026).count() == 1
+
+    after, historical = cohort_for_exam(branch.id, grade2.id, exam.id)
+    assert historical is False
+    assert {learner.id for learner in after} == {earlier.id, also.id, newcomer.id}
+
+    report = load_class_students_for_report(branch.id, grade2.id, exam_id=exam.id)
+    assert {learner.id for learner in report} == {earlier.id, also.id, newcomer.id}
+
+    listed, _entry_paper, _marks = _subject_entry_students(
+        branch.id, grade2.id, subject.id, exam.id, "A"
+    )
+    assert {learner.id for learner in listed} == {earlier.id, also.id, newcomer.id}
 
 
 def test_new_learner_joins_the_year_the_school_is_already_in(db):

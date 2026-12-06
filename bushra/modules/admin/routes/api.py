@@ -30,9 +30,9 @@ from ..services.grades import (
     sort_grade_records,
 )
 from ..services.promotion import (
-    class_year_has_enrollments,
     cohort_for_exam,
     enrolled_students_query,
+    exam_uses_saved_cohort,
     live_students_query,
     not_completed_clause,
 )
@@ -377,9 +377,7 @@ def _subject_entry_students(branch_id, class_id, subject_id, exam_id, stream):
     """The same learners the subject marks screen is showing."""
     stream = stream or None
     exam = Exam.query.get(exam_id) if exam_id else None
-    historical = bool(
-        exam and class_year_has_enrollments(branch_id, class_id, exam.year)
-    )
+    historical = exam_uses_saved_cohort(branch_id, class_id, exam)
     if historical:
         students = enrolled_students_query(
             branch_id, class_id, exam.year, stream=stream

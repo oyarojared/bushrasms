@@ -16,9 +16,9 @@ from ..services.grading import get_max_points_for_class
 from .grades import live_class_name
 from .promotion import (
     attach_year_placement,
-    class_year_has_enrollments,
     cohort_for_exam,
     enrolled_students_query,
+    exam_uses_saved_cohort,
     live_students_query,
     uses_current_subjects,
 )
@@ -395,8 +395,9 @@ def load_class_students_for_report(
     branch_id, class_id, include_student_id=None, exam_id=None
 ):
     """
-    Class-wide printing uses the saved enrollment for the exam year when
-    that year has been promoted. Otherwise it uses the live class.
+    Class-wide printing uses the saved enrollment once the class has
+    left that exam year. The year the class is still in uses the live
+    class, so a new admission is printed with the learners already there.
 
     A single learner's historical card ranks against everyone who sat
     that exam in that class, including classmates who have since moved.
@@ -414,7 +415,7 @@ def load_class_students_for_report(
         )
 
     exam = Exam.query.get(exam_id) if exam_id else None
-    if exam is not None and class_year_has_enrollments(branch_id, class_id, exam.year):
+    if exam_uses_saved_cohort(branch_id, class_id, exam):
         students = (
             enrolled_students_query(branch_id, class_id, exam.year)
             .options(*query_options)
