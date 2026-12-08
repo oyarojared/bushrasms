@@ -47,7 +47,7 @@ def _is_full_sender(user):
 
 
 def unread_count(user):
-    if not getattr(user, "is_authenticated", False):
+    if not getattr(user, "is_authenticated", False) or getattr(user, "is_parent", False):
         return 0
     return StaffMessageRecipient.query.filter_by(
         teacher_id=user.id, opened_at=None

@@ -11,6 +11,10 @@ class Exam(db.Model):
     year = db.Column(db.Integer, nullable=False)
     term = db.Column(db.Enum("I", "II", "III", name="exam_terms"), nullable=False)
     is_locked = db.Column(db.Boolean, default=False, nullable=False)
+    # Parents can open this exam. It does not lock or unlock mark entry.
+    results_published = db.Column(
+        db.Boolean, default=False, nullable=False, server_default=db.false()
+    )
     is_inactive = db.Column(db.Boolean, default=False, nullable=False)
 
     exam_branches = db.relationship(

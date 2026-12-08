@@ -1,0 +1,33 @@
+{% if history %}
+<label class="parent-learner-pick">
+  <span class="parent-learner-label">{% if sitting %}Change exam{% else %}Select an exam{% endif %}</span>
+  <span class="parent-learner-field">
+    <svg class="parent-learner-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5L14.5 3H7zm7 1.5V9H18v10H7V5h7zM9 12h6v1.5H9V12zm0 3.5h6V17H9v-1.5z"/>
+    </svg>
+    <select data-exam-select aria-label="{% if sitting %}Change exam{% else %}Select an exam{% endif %}">
+      {% if not sitting %}
+      <option value="">Choose an exam</option>
+      {% endif %}
+      {% for item in history %}
+      {% set level = item.summary.mean_grade if item.is_844 else item.summary.performance_level %}
+      <option
+        value="{{ url_for('auth.parent_report', student_id=student.id, exam=item.exam_id, grade=item.class_id, stream=item.stream) }}"
+        {% if sitting and sitting.exam_id == item.exam_id and sitting.class_id == item.class_id and (sitting.stream or "") == (item.stream or "") %}selected{% endif %}
+      >
+        {{ item.title }}{% if item.grade_form %} · {{ item.grade_form }}{% endif %}{% if level %} · {{ level }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </span>
+</label>
+<script>
+  document.querySelectorAll("[data-exam-select]").forEach(function (select) {
+    if (select.dataset.bound) return;
+    select.dataset.bound = "1";
+    select.addEventListener("change", function () {
+      if (select.value) window.location.href = select.value;
+    });
+  });
+</script>
+{% endif %}

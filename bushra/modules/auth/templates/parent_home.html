@@ -1,0 +1,23 @@
+{% set page_title = "Shuleka | Your children" %}
+<!doctype html>
+<html lang="en">
+  <head>
+    {% include "_parent_head.html" %}
+  </head>
+  <body class="parent-body">
+    {% include "_parent_bar.html" %}
+    <main class="parent-main">
+      {% include "_parent_welcome.html" %}
+      {% if not learners %}
+      <section class="parent-panel">
+        <p class="parent-empty">No learner is linked to this number yet. The school adds your phone on the learner's record.</p>
+      </section>
+      {% else %}
+      <section class="parent-panel">
+        {% include "_parent_learner_select.html" %}
+      </section>
+      {% endif %}
+    </main>
+    {% include "_parent_footer.html" %}
+  </body>
+</html>

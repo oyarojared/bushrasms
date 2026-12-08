@@ -287,14 +287,6 @@ def unlock_exam(exam_id):
         flash("This exam is already open.", "info")
         return redirect(url_for("admin.assessment_dash"))
 
-    # 🔮 Future-proof rule (no results published)
-    if hasattr(exam, "results_published") and exam.results_published:
-        flash(
-            "Published exams cannot be unlocked.",
-            "warning"
-        )
-        return redirect(url_for("admin.assessment_dash"))
-
     try:
         exam.is_locked = False
         db.session.commit()
@@ -305,6 +297,36 @@ def unlock_exam(exam_id):
         db.session.rollback()
         flash("Failed to unlock the exam. Please try again.", "danger")
 
+    return redirect(url_for("admin.assessment_dash"))
+
+
+@admin_bp.route("/exams/<int:exam_id>/publish", methods=["POST"])
+@admin_required
+@login_required
+def publish_exam(exam_id):
+    """Let parents open this exam. Mark entry is unchanged."""
+    exam = Exam.query.get(exam_id)
+    if not exam:
+        flash("Exam not found.", "danger")
+        return redirect(url_for("admin.assessment_dash"))
+    exam.results_published = True
+    db.session.commit()
+    flash("Parents can now open this exam.", "success")
+    return redirect(url_for("admin.assessment_dash"))
+
+
+@admin_bp.route("/exams/<int:exam_id>/unpublish", methods=["POST"])
+@admin_required
+@login_required
+def unpublish_exam(exam_id):
+    """Hide this exam from parents. Mark entry is unchanged."""
+    exam = Exam.query.get(exam_id)
+    if not exam:
+        flash("Exam not found.", "danger")
+        return redirect(url_for("admin.assessment_dash"))
+    exam.results_published = False
+    db.session.commit()
+    flash("Parents can no longer open this exam.", "info")
     return redirect(url_for("admin.assessment_dash"))
 
 

@@ -233,6 +233,11 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
 
                   <td class="exam-setup-status-cell">
                     {% set dl = (exam_deadlines or {}).get(exam.id) %}
+                    {% if exam.results_published %}
+                    <span class="badge exam-setup-status exam-setup-status-open">
+                      <i class="bi bi-people me-1"></i>With parents
+                    </span>
+                    {% endif %}
                     {% if exam.is_locked %}
                     <span class="badge exam-setup-status exam-setup-status-locked">
                       <i class="bi bi-lock-fill me-1"></i>Locked
@@ -328,6 +333,30 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
                             </form>
                           </li>
                           {% endif %}
+
+                          <li>
+                            {% if exam.results_published %}
+                            <form
+                              method="post"
+                              action="{{ url_for('admin.unpublish_exam', exam_id=exam.id) }}"
+                              class="m-0"
+                            >
+                              <button type="submit" class="dropdown-item">
+                                <i class="bi bi-eye-slash me-2"></i>Hide from parents
+                              </button>
+                            </form>
+                            {% else %}
+                            <form
+                              method="post"
+                              action="{{ url_for('admin.publish_exam', exam_id=exam.id) }}"
+                              class="m-0"
+                            >
+                              <button type="submit" class="dropdown-item">
+                                <i class="bi bi-people me-2"></i>Publish for parents
+                              </button>
+                            </form>
+                            {% endif %}
+                          </li>
 
                           <li><hr class="dropdown-divider" /></li>
                           <li>

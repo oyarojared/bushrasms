@@ -1,0 +1,141 @@
+{% set page_title = "Shuleka | " ~ student.fullname %}
+<!doctype html>
+<html lang="en">
+  <head>
+    {% include "_parent_head.html" %}
+  </head>
+  <body class="parent-body">
+    {% include "_parent_bar.html" %}
+    <main class="parent-main">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <p class="parent-flash parent-flash-{{ category }}">{{ message }}</p>
+      {% endfor %}
+      {% endwith %}
+
+      {% include "_parent_welcome.html" %}
+      {% include "_parent_learner_select.html" %}
+
+      <section class="parent-hero">
+        {% set person = student %}
+        {% include "_parent_avatar.html" %}
+        <h1>{{ student.fullname }}</h1>
+        <dl class="parent-facts">
+          <div>
+            <dt>Class</dt>
+            <dd>{{ student.class_info.grade_form if student.class_info else "Class" }}{% if student.stream %} · {{ student.stream }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>Admission no</dt>
+            <dd>{{ student.admission_number }}</dd>
+          </div>
+          {% if student.knec_assessment_no %}
+          <div>
+            <dt>Assessment no</dt>
+            <dd>{{ student.knec_assessment_no }}</dd>
+          </div>
+          {% endif %}
+          {% if student.gender %}
+          <div>
+            <dt>Gender</dt>
+            <dd>
+              {% if student.gender|lower == "m" %}Male
+              {% elif student.gender|lower == "f" %}Female
+              {% else %}{{ student.gender }}{% endif %}
+            </dd>
+          </div>
+          {% endif %}
+          {% if student.pathway %}
+          <div>
+            <dt>Pathway</dt>
+            <dd>{{ student.pathway }}</dd>
+          </div>
+          {% endif %}
+          {% if student.nemis_number %}
+          <div>
+            <dt>NEMIS</dt>
+            <dd>{{ student.nemis_number }}</dd>
+          </div>
+          {% endif %}
+          {% if student.boarding_status %}
+          <div>
+            <dt>Boarding</dt>
+            <dd>{{ student.boarding_status }}</dd>
+          </div>
+          {% endif %}
+        </dl>
+      </section>
+
+      <div class="parent-layout">
+        <section class="parent-panel" id="results">
+          <div class="parent-panel-head">
+            <h2>Results</h2>
+            <p>Choose an exam/assessment to view.</p>
+          </div>
+          {% if not history %}
+          <p class="parent-empty">No exam has been published for this learner yet.</p>
+          {% else %}
+          {% include "_parent_exam_select.html" %}
+          {% endif %}
+        </section>
+
+        <section class="parent-panel" id="attendance">
+          <div class="parent-panel-head">
+            <h2>Attendance</h2>
+            {% if attendance.has_marks %}
+            <p>Present on {{ attendance.rate }}% of marked days.</p>
+            {% else %}
+            <p>Roll call for this learner.</p>
+            {% endif %}
+          </div>
+          {% if not attendance.has_marks %}
+          <p class="parent-empty">No roll call has been saved for this learner yet.</p>
+          {% else %}
+          <div class="parent-stats">
+            <div class="parent-stat">
+              <strong>{{ attendance.marked_days }}</strong>
+              <span>Marked</span>
+            </div>
+            <div class="parent-stat">
+              <strong>{{ attendance.present_days }}</strong>
+              <span>Present</span>
+            </div>
+            <div class="parent-stat">
+              <strong>{{ attendance.missed_days }}</strong>
+              <span>Missed</span>
+            </div>
+          </div>
+          <div class="parent-days">
+            {% for day in attendance.recent %}
+            <div class="parent-day">
+              <span>{{ day.label }}</span>
+              <span class="tone-{{ day.tone }}">
+                {{ day.outcome }}
+                {% if day.detail and day.detail != day.outcome %}
+                <small>{{ day.detail }}</small>
+                {% endif %}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="parent-panel" id="projects">
+        <div class="parent-panel-head">
+          <h2>Project photos</h2>
+          <p>CBE projects this learner has done.</p>
+        </div>
+        <div class="parent-gallery">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M5 4.5A2.5 2.5 0 0 0 2.5 7v10A2.5 2.5 0 0 0 5 19.5h14a2.5 2.5 0 0 0 2.5-2.5V7A2.5 2.5 0 0 0 19 4.5H5zm1.2 2.2a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM5.2 16.2l3.3-3.6 2.1 2.2 3.2-3.8 4.9 5.2H5.2z"/>
+          </svg>
+          <p>No project photos yet.</p>
+          <small>When the school adds them, they will show in this space.</small>
+        </div>
+      </section>
+    </main>
+    {% include "_parent_footer.html" %}
+  </body>
+</html>

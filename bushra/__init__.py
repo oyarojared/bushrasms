@@ -18,10 +18,19 @@ login_manager.login_message_category = "warning"
 
 @login_manager.user_loader
 def load_user(user_id):
-    """
-    Flask-Login callback to reload the user object from the user ID stored in session.
-    """
-    return Teacher.query.get(int(user_id))
+    """Reload a teacher, or a parent account stored as p:<id>."""
+    text = str(user_id or "")
+    if text.startswith("p:"):
+        from .modals.parents_db import Parent
+
+        try:
+            return Parent.query.get(int(text[2:]))
+        except ValueError:
+            return None
+    try:
+        return Teacher.query.get(int(text))
+    except (TypeError, ValueError):
+        return None
 
 
 
@@ -74,7 +83,11 @@ def create_app(config_object=None):
         ):
             return {}
 
-        if user_can_select_branch():
+        if (
+            user_can_select_branch()
+            or getattr(current_user, "is_parent", False)
+            or not getattr(current_user, "branch_id", None)
+        ):
             return {"target_branch_info": None}
 
         branch = Branch.query.get(current_user.branch_id)
@@ -121,6 +134,8 @@ def create_app(config_object=None):
         if not has_request_context() or not getattr(
             current_user, "is_authenticated", False
         ):
+            return 0
+        if getattr(current_user, "is_parent", False):
             return 0
         return unread_count(current_user)
 

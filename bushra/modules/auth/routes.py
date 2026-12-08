@@ -1,9 +1,33 @@
-from flask import Blueprint, flash, redirect, render_template, url_for, request
+from functools import wraps
+
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash
 
 from ...modals.staff_db import Teacher
-from .forms import LoginForm
-from flask_login import current_user, login_user, logout_user, login_required
+from ..admin.services.parents import (
+    child_for,
+    children_for,
+    ensure_parent_for_phone,
+    portal_school,
+    published_history,
+    subject_chart,
+    subjects_needing_attention,
+)
+from ..admin.services.report import NoExamMarks
+from ..admin.services.report_pdf import pdf_http_headers, render_class_report_pdf
+from ..admin.services.roll_call import student_attendance
+from .forms import LoginForm, ParentLoginForm
 
 auth_bp = Blueprint(
     "auth",
@@ -14,11 +38,24 @@ auth_bp = Blueprint(
 )
 
 
+def _parent_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not getattr(current_user, "is_authenticated", False) or not getattr(
+            current_user, "is_parent", False
+        ):
+            return redirect(url_for("auth.parent_login", next=request.path))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    # Prevent logged-in users from seeing login page again
-    if current_user.is_authenticated:
+    if current_user.is_authenticated and not getattr(current_user, "is_parent", False):
         return redirect(url_for("admin.assessment_dash"))
+    if getattr(current_user, "is_parent", False):
+        return redirect(url_for("auth.parent_home"))
 
     form = LoginForm()
     if form.validate_on_submit():
@@ -39,14 +76,182 @@ def login():
     return render_template("login.html", form=form)
 
 
-@auth_bp.route("/parent-login")
+@auth_bp.route("/parent-login", methods=["GET", "POST"])
 def parent_login():
-    return render_template("parent_login.html")
+    if getattr(current_user, "is_parent", False):
+        return redirect(url_for("auth.parent_home"))
+
+    form = ParentLoginForm()
+    if form.validate_on_submit():
+        parent = ensure_parent_for_phone(form.phone.data)
+        pin = (form.pin.data or "").strip()
+        if (
+            not parent
+            or not pin.isdigit()
+            or not check_password_hash(parent.pin_hash, pin)
+        ):
+            flash(
+                "That phone number or PIN is not right. The school must have your number on the learner's record. The PIN is the last 4 digits of that number.",
+                "danger",
+            )
+        else:
+            login_user(parent, remember=True)
+            nxt = request.args.get("next") or ""
+            if nxt.startswith("/auth/parent"):
+                return redirect(nxt)
+            return redirect(url_for("auth.parent_home"))
+
+    return render_template("parent_login.html", form=form)
+
+
+@auth_bp.route("/parent")
+@_parent_required
+def parent_home():
+    learners = children_for(current_user)
+    if len(learners) == 1:
+        return redirect(url_for("auth.parent_child", student_id=learners[0].id))
+    return render_template(
+        "parent_home.html",
+        learners=learners,
+        school=portal_school(learners),
+    )
+
+
+@auth_bp.route("/parent/children/<int:student_id>")
+@_parent_required
+def parent_child(student_id):
+    student = child_for(current_user, student_id)
+    if student is None:
+        abort(404)
+    try:
+        history = published_history(student.id)
+    except Exception:
+        current_app.logger.exception("Parent results could not be loaded")
+        history = []
+        flash("Results could not be loaded yet.", "warning")
+    learners = children_for(current_user)
+    return render_template(
+        "parent_child.html",
+        student=student,
+        learners=learners,
+        school=portal_school(learners, student),
+        history=history,
+        attendance=student_attendance(student.id),
+        passport=_passport_name(student),
+    )
+
+
+def _published_history(student_id):
+    try:
+        return published_history(student_id) or []
+    except Exception:
+        current_app.logger.exception("Parent results could not be loaded")
+        return []
+
+
+def _match_sitting(history, exam_id, class_id, stream):
+    stream = stream or ""
+    return next(
+        (
+            item
+            for item in history
+            if item["exam_id"] == exam_id
+            and item["class_id"] == class_id
+            and (item.get("stream") or "") == stream
+        ),
+        None,
+    )
+
+
+def _published_sitting(student_id, exam_id, class_id, stream):
+    return _match_sitting(_published_history(student_id), exam_id, class_id, stream)
+
+
+@auth_bp.route("/parent/children/<int:student_id>/report")
+@_parent_required
+def parent_report(student_id):
+    student = child_for(current_user, student_id)
+    if student is None:
+        abort(404)
+    history = _published_history(student.id)
+    sitting = _match_sitting(
+        history,
+        request.args.get("exam", type=int),
+        request.args.get("grade", type=int),
+        request.args.get("stream", ""),
+    )
+    if sitting is None:
+        flash("That exam is not open for parents yet.", "warning")
+        return redirect(url_for("auth.parent_child", student_id=student.id))
+    learners = children_for(current_user)
+    return render_template(
+        "parent_report.html",
+        student=student,
+        sitting=sitting,
+        history=history,
+        learners=learners,
+        school=portal_school(learners, student),
+        chart=subject_chart(sitting),
+        attention=subjects_needing_attention(sitting),
+    )
+
+
+@auth_bp.route("/parent/children/<int:student_id>/report.pdf")
+@_parent_required
+def parent_report_pdf(student_id):
+    """The same single-learner report card the school prints."""
+    student = child_for(current_user, student_id)
+    if student is None:
+        abort(404)
+    sitting = _published_sitting(
+        student.id,
+        request.args.get("exam", type=int),
+        request.args.get("grade", type=int),
+        request.args.get("stream", ""),
+    )
+    if sitting is None:
+        flash("That exam is not open for parents yet.", "warning")
+        return redirect(url_for("auth.parent_child", student_id=student.id))
+    try:
+        pdf, filename = render_class_report_pdf(
+            {
+                "branch_id": sitting["branch_id"],
+                "class_id": sitting["class_id"],
+                "exam_id": sitting["exam_id"],
+                "stream": sitting.get("stream") or None,
+                "student_id": student.id,
+                "include_ranking": True,
+            }
+        )
+    except NoExamMarks:
+        flash("This report card is not ready yet.", "warning")
+        return redirect(url_for("auth.parent_child", student_id=student.id))
+    except Exception:
+        current_app.logger.exception("Parent report card could not be generated")
+        flash(
+            "Could not prepare that report card. Marks or grading may still be incomplete.",
+            "warning",
+        )
+        return redirect(url_for("auth.parent_child", student_id=student.id))
+
+    response = make_response(pdf)
+    response.headers.update(pdf_http_headers(filename))
+    return response
+
+
+def _passport_name(student):
+    photo = (student.passport or "").strip()
+    if not photo:
+        return "default.jpg"
+    return photo
 
 
 @auth_bp.route("/logout")
 @login_required
 def logout():
+    was_parent = getattr(current_user, "is_parent", False)
     logout_user()
     flash("You have been logged out successfully.", "success")
+    if was_parent:
+        return redirect(url_for("auth.parent_login"))
     return redirect(url_for("auth.login"))

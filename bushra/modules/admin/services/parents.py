@@ -1,0 +1,201 @@
+"""Parent accounts follow the phone number stored on a learner."""
+
+import re
+
+from ....modals import db
+from ....modals.assessment_db import Exam
+from ....modals.parents_db import Parent, ParentChild
+from ....modals.students_db import Student
+from ..utils.teacher_utils import generate_initial_password
+from .grading_844 import is_low_844_grade
+from .studs import get_student_academic_history
+
+
+def canonical_parent_phone(phone):
+    """Kenyan mobile numbers that mean the same parent, or None."""
+    digits = re.sub(r"\D", "", str(phone or ""))
+    if digits.startswith("254") and len(digits) == 13 and digits[3] == "0":
+        digits = "254" + digits[4:]
+    if digits.startswith("0") and len(digits) == 10:
+        digits = "254" + digits[1:]
+    elif len(digits) == 9 and digits[0] in "17":
+        digits = "254" + digits
+    if len(digits) == 12 and digits.startswith("254") and digits[3] in "17":
+        return digits
+    return None
+
+
+def display_phone(phone):
+    canonical = canonical_parent_phone(phone) or ""
+    if canonical.startswith("254") and len(canonical) == 12:
+        return "0" + canonical[3:]
+    return canonical
+
+
+def sync_parent_for_student(student):
+    """
+    Create or move this learner's parent account to match parent_phone.
+
+    A blank or unusable number removes the link and does not create an account.
+    An existing account keeps its PIN.
+    """
+    raw = str(student.parent_phone or "").strip()
+    phone = canonical_parent_phone(raw)
+    link = ParentChild.query.filter_by(student_id=student.id).first()
+
+    if raw and phone is None:
+        if link:
+            db.session.delete(link)
+        return "invalid"
+
+    if not phone:
+        if link:
+            db.session.delete(link)
+            return "removed"
+        return "skipped"
+
+    parent = Parent.query.filter_by(phone=phone).first()
+    created = parent is None
+    if created:
+        parent = Parent(
+            phone=phone,
+            fullname=(student.parent_fullname or "").strip() or "Parent",
+            pin_hash=generate_initial_password(phone),
+        )
+        db.session.add(parent)
+        db.session.flush()
+    elif not (parent.fullname or "").strip() or parent.fullname == "Parent":
+        name = (student.parent_fullname or "").strip()
+        if name:
+            parent.fullname = name
+
+    if link and link.parent_id != parent.id:
+        db.session.delete(link)
+        db.session.flush()
+        link = None
+    if link is None:
+        db.session.add(ParentChild(parent_id=parent.id, student_id=student.id))
+        return "created" if created else "linked"
+    return "updated"
+
+
+def ensure_parent_for_phone(phone):
+    """Find the account, or build it from learners who already have this number."""
+    canonical = canonical_parent_phone(phone)
+    if not canonical:
+        return None
+    parent = Parent.query.filter_by(phone=canonical).first()
+    if parent:
+        return parent
+
+    students = Student.query.filter(Student.parent_phone.isnot(None)).all()
+    matched = [
+        student
+        for student in students
+        if canonical_parent_phone(student.parent_phone) == canonical
+    ]
+    if not matched:
+        return None
+    for student in matched:
+        sync_parent_for_student(student)
+    db.session.commit()
+    return Parent.query.filter_by(phone=canonical).first()
+
+
+def portal_school(learners, student=None):
+    """The school named on this page. A child page uses that child's school."""
+    if student is not None and student.branch is not None:
+        return student.branch
+    seen = []
+    for learner in learners or []:
+        branch = learner.branch
+        if branch is not None and all(branch.id != item.id for item in seen):
+            seen.append(branch)
+    if len(seen) == 1:
+        return seen[0]
+    return None
+
+
+def children_for(parent):
+    rows = (
+        ParentChild.query.filter_by(parent_id=parent.id)
+        .join(Student, ParentChild.student_id == Student.id)
+        .order_by(Student.fullname.asc())
+        .all()
+    )
+    return [row.student for row in rows if row.student is not None]
+
+
+def child_for(parent, student_id):
+    link = ParentChild.query.filter_by(
+        parent_id=parent.id, student_id=student_id
+    ).first()
+    if not link:
+        return None
+    return link.student
+
+
+def published_history(student_id):
+    """Exam sittings the school has released for parents."""
+    history = get_student_academic_history(student_id)
+    if not history:
+        return []
+    exam_ids = {item["exam_id"] for item in history}
+    published = {
+        exam_id
+        for (exam_id,) in db.session.query(Exam.id)
+        .filter(Exam.id.in_(exam_ids), Exam.results_published.is_(True))
+        .all()
+    }
+    return [item for item in history if item["exam_id"] in published]
+
+
+def _cbe_needs_attention(grade):
+    text = str(grade or "").strip().upper()
+    return text == "BE" or text.startswith("BE")
+
+
+def subjects_needing_attention(sitting):
+    """Subjects the school already treats as needing attention."""
+    rows = []
+    for subject in (sitting or {}).get("subjects") or []:
+        grade = str(subject.get("grade") or "").strip()
+        if sitting.get("is_844"):
+            if not is_low_844_grade(grade):
+                continue
+            note = grade
+        elif _cbe_needs_attention(grade):
+            note = "Below Expectation"
+        else:
+            continue
+        rows.append(
+            {
+                "name": subject.get("subject_name") or "Subject",
+                "grade": grade,
+                "note": note,
+                "marks": subject.get("marks"),
+                "marks_out_of": subject.get("marks_out_of"),
+            }
+        )
+    return rows
+
+
+def subject_chart(sitting):
+    """Each subject as a percentage, so different mark totals can share one line."""
+    points = []
+    for subject in (sitting or {}).get("subjects") or []:
+        try:
+            score = float(subject.get("marks"))
+            total = float(subject.get("marks_out_of") or 100)
+        except (TypeError, ValueError):
+            continue
+        if total <= 0:
+            continue
+        points.append(
+            {
+                "name": subject.get("subject_name") or "Subject",
+                "pct": max(0, min(100, round(score / total * 100, 1))),
+                "grade": subject.get("grade") or "",
+            }
+        )
+    return points

@@ -23,3 +23,18 @@ class LoginForm(FlaskForm):
     remember_me = BooleanField("Remember Me")
 
     submit = SubmitField("Login")
+
+
+class ParentLoginForm(FlaskForm):
+    phone = StringField(
+        "Phone number",
+        validators=[DataRequired(message="Enter the phone number the school has.")],
+    )
+    pin = PasswordField(
+        "PIN",
+        validators=[
+            DataRequired(message="Enter your PIN."),
+            Length(min=4, max=4, message="The PIN is 4 digits."),
+        ],
+    )
+    submit = SubmitField("Parent Login")

@@ -26,6 +26,20 @@ from ..utils import (load_branch_choices, preprocess_image,
 from ..utils.route_protect import admin_required
 from flask_login import login_required 
 
+from ..services.parents import sync_parent_for_student
+
+
+def _flash_parent_account(status):
+    if status == "created":
+        flash(
+            "Parent sign-in is ready for this number. They use the phone number, and the PIN is its last 4 digits.",
+            "info",
+        )
+    elif status == "invalid":
+        flash(
+            "The parent phone was saved, but it is not a full number, so no parent sign-in was created.",
+            "warning",
+        )
 from ..services.subs import auto_allocate_subjects 
 from ..services.grades import filter_active_classes, is_archived_class_name
 from ..services.promotion import (
@@ -317,7 +331,7 @@ def muiltaple_students_upload():
             for s in Student.query.filter_by(branch_id=branch_id).all()
         }
 
-        added = duplicate = skipped = 0
+        added = duplicate = skipped = parent_accounts = 0
          
         for row in sheet.iter_rows(values_only=True, min_row=2):
             adm_no = str(row[0]).strip() if row[0] else ""
@@ -369,6 +383,8 @@ def muiltaple_students_upload():
 
             auto_allocate_subjects(student)
             sync_current_enrollment(student)
+            if sync_parent_for_student(student) == "created":
+                parent_accounts += 1
 
             existing_adm_numbers.add(adm_no)
             added += 1
@@ -393,12 +409,18 @@ def muiltaple_students_upload():
             if skipped > 0
             else ""
         )
+        parent_message = (
+            f"{parent_accounts} parent sign-in(s) ready. The PIN is the last 4 digits of the phone number.<br>"
+            if parent_accounts
+            else ""
+        )
         flash(
             f"""
             <strong>Excel Upload Summary:</strong><br>
             {added_message}<br>
             {duplicate} ⇒ Duplicate student(s) skipped.<br>
             {skipped_message}
+            {parent_message}
             """,
             "success" if added > 0 else "warning",
         )
@@ -502,9 +524,11 @@ def add_student():
 
         auto_allocate_subjects(student)
         sync_current_enrollment(student)
+        parent_status = sync_parent_for_student(student)
 
         db.session.commit()
         flash("Student added successfully!", "success")
+        _flash_parent_account(parent_status)
         
     except IntegrityError as e:
         current_app.logger.exception(
@@ -799,6 +823,7 @@ def update_student(student_id):
         student.pathway = pathway
         student.parent_fullname = parent_fullname
         student.parent_phone = parent_phone
+        parent_status = sync_parent_for_student(student)
         student.knec_assessment_no = knec_assessment_no
         student.nemis_number = nemis_number
         student.birth_cert_no = birth_cert_no
@@ -808,6 +833,7 @@ def update_student(student_id):
 
         db.session.commit()
         flash("Student updated successfully.", "success")
+        _flash_parent_account(parent_status)
     except Exception as e:
         current_app.logger.error(f"Error updating student {student_id}: {e}")
         flash("An error occurred while updating the student.", "danger")

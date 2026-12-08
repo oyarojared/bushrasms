@@ -1,0 +1,32 @@
+{% if learners|length > 1 %}
+<label class="parent-learner-pick">
+  <span class="parent-learner-label">Select a learner</span>
+  <span class="parent-learner-field">
+    <svg class="parent-learner-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-3.3 0-8 1.7-8 5v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1c0-3.3-4.7-5-8-5z"/>
+    </svg>
+    <select data-learner-select aria-label="Select a learner">
+      {% if not student %}
+      <option value="">Choose a learner</option>
+      {% endif %}
+      {% for learner in learners %}
+      <option
+        value="{{ url_for('auth.parent_child', student_id=learner.id) }}"
+        {% if student and learner.id == student.id %}selected{% endif %}
+      >
+        {{ learner.fullname }}{% if learner.class_info %} · {{ learner.class_info.grade_form }}{% if learner.stream %} {{ learner.stream }}{% endif %}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </span>
+</label>
+<script>
+  document.querySelectorAll("[data-learner-select]").forEach(function (select) {
+    if (select.dataset.bound) return;
+    select.dataset.bound = "1";
+    select.addEventListener("change", function () {
+      if (select.value) window.location.href = select.value;
+    });
+  });
+</script>
+{% endif %}
