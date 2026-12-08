@@ -39,6 +39,11 @@ def login():
     return render_template("login.html", form=form)
 
 
+@auth_bp.route("/parent-login")
+def parent_login():
+    return render_template("parent_login.html")
+
+
 @auth_bp.route("/logout")
 @login_required
 def logout():

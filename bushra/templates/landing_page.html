@@ -21,7 +21,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -31,18 +31,15 @@
   </head>
 
   <body>
-    <nav class="lp-nav">
+    <nav class="lp-nav" id="lpNavBar">
       <div class="lp-nav-inner">
-        <a class="lp-brand" href="#top">
+        <a class="lp-brand" href="#product">
           <img
             src="{{ url_for('static', filename='logos/shuleka_logo_lg.png') }}"
-            alt="Shuleka Tech"
+            alt=""
             class="lp-brand-logo"
           />
-          <span class="lp-brand-text">
-            <span class="lp-wordmark">Shuleka</span><span class="lp-suffix">Tech</span>
-            <small>CBE Assessment &amp; School Management</small>
-          </span>
+          <span class="lp-wordmark">Shuleka</span>
         </a>
 
         <button
@@ -55,6 +52,7 @@
           aria-label="Open menu"
         >
           <i class="bi bi-list"></i>
+          <i class="bi bi-x-lg"></i>
         </button>
 
         <div class="collapse lp-nav-collapse" id="lpNav">
@@ -65,49 +63,56 @@
             <a href="#contact">Contact</a>
           </div>
           <div class="lp-nav-actions">
-            <a href="{{ url_for('auth.login') }}" class="lp-btn lp-btn-ghost">Sign in</a>
-            <a href="#contact" class="lp-btn lp-btn-primary">Talk to us</a>
+            <a href="{{ url_for('auth.parent_login') }}" class="lp-link">Parent Login</a>
+            <a href="{{ url_for('auth.login') }}" class="lp-btn lp-btn-line">Teacher Login</a>
+            <a href="#contact" class="lp-btn lp-btn-fill">Talk to us</a>
           </div>
         </div>
       </div>
     </nav>
 
-    <header class="lp-hero" id="top">
+    <header class="lp-hero" id="product">
       <div class="lp-hero-inner">
         <div class="lp-hero-copy">
-          <p class="lp-eyebrow">
-            <i class="bi bi-check2-circle"></i>
+          <p class="lp-kicker">
+            <span class="lp-kicker-dot"></span>
             Built for Kenyan schools on CBE
           </p>
           <h1>
             Run your school the way you already work,
-            <span>in one system.</span>
+            <em>in one system.</em>
           </h1>
           <p class="lp-lead">
             Load a class, keep student records, enter marks, and print CBE
             reports without jumping between spreadsheets.
           </p>
           <div class="lp-hero-actions">
-            <a href="#contact" class="lp-btn lp-btn-primary lp-btn-lg">
+            <a href="#contact" class="lp-btn lp-btn-fill lp-btn-lg">
               Talk to us
               <i class="bi bi-arrow-right"></i>
             </a>
-            <a href="{{ url_for('auth.login') }}" class="lp-btn lp-btn-outline lp-btn-lg">
-              Sign in
+            <a href="{{ url_for('auth.login') }}" class="lp-btn lp-btn-line lp-btn-lg">
+              Teacher Login
             </a>
           </div>
           <p class="lp-hero-hint">
-            Already using Shuleka? Sign in. New school? Call or email us below.
+            Already using Shuleka?
+            <a href="{{ url_for('auth.login') }}">Teacher Login</a>.
+            Checking a child's results?
+            <a href="{{ url_for('auth.parent_login') }}">Parent Login</a>.
           </p>
         </div>
 
-        <div class="lp-hero-product" id="product">
+        <figure class="lp-hero-stage">
           <img
-            class="lp-hero-photo"
             src="{{ url_for('static', filename='system_screenshots/acadex-login-laptop.png') }}"
             alt="Staff using the school system on a laptop"
           />
-        </div>
+          <figcaption>
+            <i class="bi bi-display"></i>
+            Class lists, marks, and reports on one screen
+          </figcaption>
+        </figure>
       </div>
     </header>
 
@@ -130,7 +135,7 @@
           <div class="lp-marquee-group"{% if not loop.first %} aria-hidden="true"{% endif %}>
             {% for file, name in schools %}
             <div class="lp-school">
-              <img src="{{ url_for('static', filename=file) }}" alt="{{ name }} logo" />
+              <img src="{{ url_for('static', filename=file) }}" alt="" />
               <span>{{ name }}</span>
             </div>
             {% endfor %}
@@ -140,97 +145,127 @@
       </div>
     </section>
 
-    <section class="lp-section" id="features">
-      <div class="lp-section-head">
-        <p class="lp-eyebrow">What you can do</p>
-        <h2>The same tools your office already uses, on screen.</h2>
-        <p>
-          Shuleka follows the daily work of a school clerk and teacher: load a
-          class, find a student, enter marks, print a report, and issue a
-          leaving certificate or transfer letter.
-        </p>
-      </div>
+    <section class="lp-band" id="features">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <p class="lp-kicker">What you can do</p>
+          <h2>The same tools your office already uses, on screen.</h2>
+          <p>
+            Shuleka follows the daily work of a school clerk and teacher: load a
+            class, find a student, enter marks, print a report, and issue a
+            leaving certificate or transfer letter.
+          </p>
+        </div>
 
-      <div class="lp-feature-grid">
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-people"></i></span>
-          <h3>Students</h3>
-          <p>
-            Load a class list, search by name or admission number, add one
-            student or import from Excel, and move learners between streams.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-building"></i></span>
-          <h3>Schools, grades &amp; streams</h3>
-          <p>
-            Keep each school’s structure in one place so class lists, marks and
-            reports stay attached to the right stream.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-person-badge"></i></span>
-          <h3>Teachers</h3>
-          <p>
-            Hold staff records and control who can sign in, so teachers only
-            see the classes they should.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-journal-check"></i></span>
-          <h3>CBE assessment</h3>
-          <p>
-            Set up exams, enter marks, and keep competency-based records ready
-            for reporting.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-pencil-square"></i></span>
-          <h3>Marks entry</h3>
-          <p>
-            Enter scores from a computer or phone. The layout matches a mark
-            sheet, not a long form.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-file-earmark-text"></i></span>
-          <h3>Report cards</h3>
-          <p>
-            Generate class reports and learner report cards from the marks you
-            already entered.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-file-earmark-check"></i></span>
-          <h3>Leaving certificates</h3>
-          <p>
-            Print a school leaving certificate from the learner’s record, ready
-            for the headteacher to sign.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-envelope-paper"></i></span>
-          <h3>Transfer letters</h3>
-          <p>
-            Download an official transfer letter from the student profile when a
-            learner is moving to another school.
-          </p>
-        </article>
-        <article class="lp-feature">
-          <span class="lp-feature-icon"><i class="bi bi-bar-chart"></i></span>
-          <h3>Rankings &amp; broadsheets</h3>
-          <p>
-            Rank a class and print a full analysis broadsheet from the marks
-            already entered.
-          </p>
-        </article>
+        <div class="lp-feature-grid">
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-people"></i></span>
+            <div>
+              <h3>Students</h3>
+              <p>
+                Load a class list, search by name or admission number, add one
+                student or import from Excel, and move learners between streams.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-building"></i></span>
+            <div>
+              <h3>Schools, grades &amp; streams</h3>
+              <p>
+                Keep each school’s structure in one place so class lists, marks and
+                reports stay attached to the right stream.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-person-badge"></i></span>
+            <div>
+              <h3>Teachers</h3>
+              <p>
+                Hold staff records and control who can sign in, so teachers only
+                see the classes they should.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-clipboard-check"></i></span>
+            <div>
+              <h3>Roll call</h3>
+              <p>
+                Mark each learner present, late, or absent, and keep that day's
+                register with the class.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature lp-feature-accent">
+            <span class="lp-feature-icon"><i class="bi bi-journal-check"></i></span>
+            <div>
+              <h3>CBE assessment</h3>
+              <p>
+                Set up exams, enter marks, and keep competency-based records ready
+                for reporting.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-pencil-square"></i></span>
+            <div>
+              <h3>Marks entry</h3>
+              <p>
+                Enter scores from a computer or phone. The layout matches a mark
+                sheet, not a long form.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-file-earmark-text"></i></span>
+            <div>
+              <h3>Report cards</h3>
+              <p>
+                Generate class reports and learner report cards from the marks you
+                already entered.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-file-earmark-check"></i></span>
+            <div>
+              <h3>Leaving certificates</h3>
+              <p>
+                Print a school leaving certificate from the learner’s record, ready
+                for the headteacher to sign.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-envelope-paper"></i></span>
+            <div>
+              <h3>Transfer letters</h3>
+              <p>
+                Download an official transfer letter from the student profile when a
+                learner is moving to another school.
+              </p>
+            </div>
+          </article>
+          <article class="lp-feature">
+            <span class="lp-feature-icon"><i class="bi bi-bar-chart"></i></span>
+            <div>
+              <h3>Rankings &amp; broadsheets</h3>
+              <p>
+                Rank a class and print a full analysis broadsheet from the marks
+                already entered.
+              </p>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section class="lp-section lp-section-muted">
-      <div class="lp-split">
-        <div>
-          <p class="lp-eyebrow">Inside the product</p>
+    <section class="lp-band lp-band-ink">
+      <div class="lp-wrap lp-split">
+        <div class="lp-split-copy">
+          <p class="lp-kicker lp-kicker-light">Inside the product</p>
           <h2>It looks like the system you will log into.</h2>
           <p>
             The laptop above is the system in use. The slides here are the
@@ -317,38 +352,40 @@
       </div>
     </section>
 
-    <section class="lp-section" id="how">
-      <div class="lp-section-head">
-        <p class="lp-eyebrow">Getting started</p>
-        <h2>Three steps. No self-serve maze.</h2>
-        <p>
-          We set the school up with you. Staff sign in when their accounts are
-          ready.
-        </p>
-      </div>
-      <div class="lp-steps">
-        <article>
-          <span>01</span>
-          <h3>Talk to us</h3>
-          <p>Call or email. We configure your school, grades, and streams.</p>
-        </article>
-        <article>
-          <span>02</span>
-          <h3>Add your people</h3>
-          <p>Bring in students and teachers, one by one or from Excel.</p>
-        </article>
-        <article>
-          <span>03</span>
-          <h3>Run the term</h3>
-          <p>Load classes, enter assessments, and print reports from one place.</p>
-        </article>
+    <section class="lp-band" id="how">
+      <div class="lp-wrap">
+        <div class="lp-section-head">
+          <p class="lp-kicker">Getting started</p>
+          <h2>Three steps. No self-serve maze.</h2>
+          <p>
+            We set the school up with you. Staff sign in when their accounts are
+            ready.
+          </p>
+        </div>
+        <ol class="lp-steps">
+          <li>
+            <span>01</span>
+            <h3>Talk to us</h3>
+            <p>Call or email. We configure your school, grades, and streams.</p>
+          </li>
+          <li>
+            <span>02</span>
+            <h3>Add your people</h3>
+            <p>Bring in students and teachers, one by one or from Excel.</p>
+          </li>
+          <li>
+            <span>03</span>
+            <h3>Run the term</h3>
+            <p>Load classes, enter assessments, and print reports from one place.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section class="lp-contact" id="contact">
-      <div class="lp-contact-card">
-        <div>
-          <p class="lp-eyebrow lp-eyebrow-light">New to Shuleka?</p>
+    <section class="lp-contact-wrap" id="contact">
+      <div class="lp-contact">
+        <div class="lp-contact-copy">
+          <p class="lp-kicker lp-kicker-light">New to Shuleka?</p>
           <h2>Talk to us to get your school on the system.</h2>
           <p>
             This is not a self-signup form. We set you up, then your staff sign
@@ -377,8 +414,8 @@
               <strong>info@shuleka.com</strong>
             </span>
           </a>
-          <a class="lp-btn lp-btn-outline-light" href="{{ url_for('auth.login') }}">
-            Already have access? Sign in
+          <a class="lp-btn lp-btn-light" href="{{ url_for('auth.login') }}">
+            Already have access? Teacher Login
           </a>
         </div>
       </div>
@@ -387,48 +424,85 @@
     <footer class="lp-footer">
       <div class="lp-footer-inner">
         <div class="lp-footer-brand">
-          <a class="lp-brand" href="#top">
+          <a class="lp-brand" href="#product">
             <img
               src="{{ url_for('static', filename='logos/shuleka_logo_lg.png') }}"
-              alt="Shuleka Tech"
+              alt=""
               class="lp-brand-logo"
             />
-            <span class="lp-brand-text">
-              <span class="lp-wordmark">Shuleka</span><span class="lp-suffix">Tech</span>
-              <small>CBE Assessment &amp; School Management</small>
-            </span>
+            <span class="lp-wordmark">Shuleka</span>
           </a>
-          <p>
-            School management and CBE assessment for Kenyan schools.
-          </p>
+          <p>School management and CBE assessment for Kenyan schools.</p>
         </div>
-        <div>
+        <div class="lp-footer-col">
           <h4>Product</h4>
           <a href="#product">Platform</a>
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
         </div>
-        <div>
+        <div class="lp-footer-col">
           <h4>Account</h4>
-          <a href="{{ url_for('auth.login') }}">Sign in</a>
+          <a href="{{ url_for('auth.login') }}">Teacher Login</a>
+          <a href="{{ url_for('auth.parent_login') }}">Parent Login</a>
           <a href="#contact">Talk to us</a>
         </div>
       </div>
       <div class="lp-footer-bottom">
-        <span>© 2026 Shuleka Tech. All rights reserved.</span>
+        <div>
+          <span>© 2026 Shuleka Tech. All rights reserved.</span>
+          <span class="lp-founder">Founded by Oyaro Jared</span>
+        </div>
         <span>Simple school management.</span>
       </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-      const lpShots = document.getElementById("lpShots");
-      if (
-        lpShots &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        bootstrap.Carousel.getOrCreateInstance(lpShots).pause();
-      }
+      (function () {
+        const bar = document.getElementById("lpNavBar");
+        const links = Array.from(document.querySelectorAll(".lp-nav-links a"));
+        const sections = links
+          .map(function (link) {
+            return document.querySelector(link.getAttribute("href"));
+          })
+          .filter(Boolean);
+
+        function markSection() {
+          if (bar) bar.classList.toggle("is-stuck", window.scrollY > 8);
+          const line = window.scrollY + 120;
+          let current = sections[0];
+          sections.forEach(function (section) {
+            if (section.offsetTop <= line) current = section;
+          });
+          links.forEach(function (link) {
+            link.classList.toggle(
+              "is-active",
+              current && link.getAttribute("href") === "#" + current.id,
+            );
+          });
+        }
+
+        document.addEventListener("scroll", markSection, { passive: true });
+        markSection();
+
+        const menu = document.getElementById("lpNav");
+        document.querySelectorAll("#lpNav a").forEach(function (link) {
+          link.addEventListener("click", function () {
+            if (!menu || window.innerWidth >= 992 || !menu.classList.contains("show")) {
+              return;
+            }
+            bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+          });
+        });
+
+        const shots = document.getElementById("lpShots");
+        if (
+          shots &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          bootstrap.Carousel.getOrCreateInstance(shots).pause();
+        }
+      })();
     </script>
   </body>
 </html>

@@ -893,6 +893,41 @@ body {
   font-size: 0.9rem;
 }
 
+.role-switch {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #4b5563;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.role-switch a {
+  color: var(--acadex-red);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.role-switch a:hover {
+  color: var(--acadex-red-dark);
+  text-decoration: underline;
+}
+
+.parent-notice {
+  margin: 0;
+  padding: 1rem 1rem 0.15rem;
+  text-align: center;
+  color: #4b5563;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.parent-notice i {
+  display: block;
+  margin-bottom: 0.65rem;
+  color: var(--acadex-red);
+  font-size: 1.35rem;
+}
+
 /* =========================================================
    FOOTER
    ========================================================= */
