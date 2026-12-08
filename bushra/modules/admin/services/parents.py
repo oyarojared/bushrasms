@@ -3,11 +3,13 @@
 import re
 
 from ....modals import db
-from ....modals.assessment_db import Exam
+from ....modals.assessment_db import Exam, ExamPaper
 from ....modals.parents_db import Parent, ParentChild
 from ....modals.students_db import Student
+from ....modals.subjects_db import Subject
 from ..utils.teacher_utils import generate_initial_password
 from .grading_844 import is_low_844_grade
+from .promotion import uses_current_subjects
 from .studs import get_student_academic_history
 
 
@@ -153,6 +155,90 @@ def published_history(student_id):
 def _cbe_needs_attention(grade):
     text = str(grade or "").strip().upper()
     return text == "BE" or text.startswith("BE")
+
+
+def _paper_totals(sitting):
+    """Marks available for each learning area in this class and stream."""
+    stream = sitting.get("stream") or ""
+    papers = ExamPaper.query.filter_by(
+        exam_id=sitting.get("exam_id"),
+        branch_id=sitting.get("branch_id"),
+        class_id=sitting.get("class_id"),
+    ).all()
+    totals = {}
+    for paper in papers:
+        paper_stream = paper.stream or ""
+        if paper_stream not in ("", stream):
+            continue
+        if paper.subject_id not in totals or paper_stream == stream:
+            totals[paper.subject_id] = paper.marks_out_of
+    return totals
+
+
+def _subjects_on_papers(sitting):
+    totals = _paper_totals(sitting)
+    if not totals:
+        return []
+    return (
+        Subject.query.filter(Subject.id.in_(totals))
+        .order_by(Subject.name.asc())
+        .all()
+    )
+
+
+def _expected_subjects(student, sitting):
+    """Learning areas this learner was supposed to sit for this exam."""
+    if uses_current_subjects(student, sitting.get("class_id")):
+        subjects = []
+        seen = set()
+        for allocation in student.subject_allocations or []:
+            subject = allocation.subject
+            if subject is None or subject.id in seen:
+                continue
+            seen.add(subject.id)
+            subjects.append(subject)
+        if subjects:
+            return subjects
+    # Earlier CBC exams share one paper list. Option subjects in 8-4-4
+    # are not guessed once the learner has left that class.
+    if sitting.get("is_844"):
+        return []
+    return _subjects_on_papers(sitting)
+
+
+def include_missed_learning_areas(student, sitting):
+    """
+    Keep a learning area on the report when the learner did not sit it.
+
+    A missing score stays empty so the table can show a dash. Averages
+    already counted only the exams that were sat.
+    """
+    if not sitting or student is None:
+        return sitting
+    rows = list(sitting.get("subjects") or [])
+    seen_ids = {row.get("subject_id") for row in rows if row.get("subject_id")}
+    seen_names = {(row.get("subject_name") or "").casefold() for row in rows}
+    totals = _paper_totals(sitting)
+    for subject in _expected_subjects(student, sitting):
+        if subject.id in seen_ids or subject.name.casefold() in seen_names:
+            continue
+        rows.append(
+            {
+                "subject_id": subject.id,
+                "subject_name": subject.name,
+                "subject_code": subject.code,
+                "subject_category": subject.category,
+                "marks": None,
+                "marks_out_of": totals.get(subject.id),
+                "grade": None,
+                "points": None,
+                "comment": None,
+                "teacher_initials": None,
+            }
+        )
+    rows.sort(key=lambda row: (row.get("subject_name") or "").casefold())
+    sitting["subjects"] = rows
+    return sitting
 
 
 def subjects_needing_attention(sitting):

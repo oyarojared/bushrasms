@@ -1,12 +1,14 @@
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from ..bushra.modals.assessment_db import Exam
+from ..bushra.modals.assessment_db import Exam, ExamPaper
 from ..bushra.modals.branches_db import Branch, BranchClasses
 from ..bushra.modals.parents_db import Parent, ParentChild
-from ..bushra.modals.students_db import Student
+from ..bushra.modals.students_db import Student, StudentSubjectAllocation
+from ..bushra.modals.subjects_db import Subject
 from ..bushra.modules.admin.services.parents import (
     canonical_parent_phone,
     ensure_parent_for_phone,
+    include_missed_learning_areas,
     subject_chart,
     subjects_needing_attention,
     sync_parent_for_student,
@@ -253,10 +255,9 @@ def test_several_children_are_chosen_from_a_select(app, db, client):
     client.post("/auth/parent-login", data={"phone": "0712345678", "pin": "5678"})
 
     home = client.get("/auth/parent")
-    assert b"Primary" in home.data
+    assert b"PRIMARY" in home.data
     assert b"Learn and lead" in home.data
-    assert b"Welcome to the parent portal" in home.data
-    assert b"your children" in home.data
+    assert b"Parent Portal" in home.data
     assert b"<select" in home.data
     assert b"Select a learner" in home.data
     assert b"parent-switch" not in home.data
@@ -286,3 +287,74 @@ def test_publish_flag_does_not_change_the_lock(app, db):
     db.session.refresh(exam)
     assert exam.results_published is False
     assert exam.is_locked is False
+
+
+def test_missed_learning_area_stays_on_the_report(app, db):
+    branch, school_class = _school(db, code="PR880")
+    student = _learner(db, branch, school_class, "Asha", 880, "0712000880")
+    sat = Subject(
+        name="Parent Portal English",
+        code="PPE880",
+        category="Languages",
+        is_examinable=True,
+    )
+    missed = Subject(
+        name="Parent Portal Art",
+        code="PPA880",
+        category="Creative Arts",
+        is_examinable=True,
+    )
+    db.session.add_all([sat, missed])
+    db.session.flush()
+    db.session.add_all(
+        [
+            StudentSubjectAllocation(student_id=student.id, subject_id=sat.id),
+            StudentSubjectAllocation(student_id=student.id, subject_id=missed.id),
+        ]
+    )
+    exam = Exam(name="Opener", year=2026, term="I", results_published=True)
+    db.session.add(exam)
+    db.session.flush()
+    db.session.add(
+        ExamPaper(
+            exam_id=exam.id,
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream="A",
+            subject_id=missed.id,
+            marks_out_of=50,
+        )
+    )
+    db.session.commit()
+    db.session.refresh(student)
+
+    sitting = {
+        "exam_id": exam.id,
+        "branch_id": branch.id,
+        "class_id": school_class.id,
+        "stream": "A",
+        "is_844": False,
+        "average": 40,
+        "subjects": [
+            {
+                "subject_id": sat.id,
+                "subject_name": sat.name,
+                "marks": 40,
+                "marks_out_of": 50,
+                "grade": "ME",
+            }
+        ],
+    }
+    include_missed_learning_areas(student, sitting)
+
+    assert [row["subject_name"] for row in sitting["subjects"]] == [
+        "Parent Portal Art",
+        "Parent Portal English",
+    ]
+    missed_row = sitting["subjects"][0]
+    assert missed_row["marks"] is None
+    assert missed_row["grade"] is None
+    assert missed_row["marks_out_of"] == 50
+    assert sitting["average"] == 40
+    assert [point["name"] for point in subject_chart(sitting)] == [sat.name]
+    assert subjects_needing_attention(sitting) == []

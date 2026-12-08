@@ -22,6 +22,7 @@ from ..admin.services.parents import (
     portal_school,
     published_history,
     subject_chart,
+    include_missed_learning_areas,
     subjects_needing_attention,
 )
 from ..admin.services.grading_844 import normalize_form_name
@@ -193,6 +194,7 @@ def parent_report(student_id):
     if sitting is None:
         flash("That exam is not open for parents yet.", "warning")
         return redirect(url_for("auth.parent_child", student_id=student.id))
+    include_missed_learning_areas(student, sitting)
     learners = children_for(current_user)
     return render_template(
         "parent_report.html",

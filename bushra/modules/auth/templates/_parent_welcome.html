@@ -10,14 +10,12 @@
     {% endif %}
     <div class="parent-identity-copy">
       {% if school %}
-      <p class="parent-school">{{ school.branch_name }}</p>
+      <p class="parent-school">{{ school.branch_name|upper }}</p>
       {% if school.motto %}
       <p class="parent-motto">{{ school.motto }}</p>
       {% endif %}
       {% endif %}
-      <p class="parent-welcome-note">
-        Welcome to the parent portal. We give you access to the academic information for your {{ "children" if learners|length > 1 else "child" }}.
-      </p>
+      <p class="parent-welcome-note">Parent Portal</p>
     </div>
   </div>
 </section>

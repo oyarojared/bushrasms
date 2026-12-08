@@ -136,15 +136,16 @@ h1, h2 {
   color: #0c1220;
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.15;
+  text-transform: uppercase;
 }
 
 .parent-motto {
   margin: 0.2rem 0 0;
   color: #2c3a4f;
   font-size: 0.95rem;
-  font-style: italic;
+  font-style: normal;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -840,6 +841,7 @@ h1, h2 {
 .parent-table {
   width: 100%;
   margin: 0;
+  border: 1px solid #e4e9ef;
   border-collapse: collapse;
   vertical-align: middle;
   color: var(--ink);
@@ -849,7 +851,7 @@ h1, h2 {
 
 .parent-table > :not(caption) > * > * {
   padding: 0.7rem 1rem;
-  border-bottom: 1px solid #dee2e6;
+  border: 1px solid #e4e9ef;
   text-align: left;
   font-size: 0.95rem;
   vertical-align: middle;
@@ -857,7 +859,6 @@ h1, h2 {
 
 .parent-table > thead > tr > th {
   background: #f8f9fa;
-  border-bottom-width: 2px;
   color: #212529;
   font-size: 0.8rem;
   font-weight: 700;
@@ -873,12 +874,26 @@ h1, h2 {
   background: rgba(23, 32, 51, 0.06);
 }
 
-.parent-table > tbody > tr:last-child > * { border-bottom: 0; }
+.parent-table .parent-col-no {
+  width: 4.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 
-.parent-table th:nth-child(2),
-.parent-table td:nth-child(2),
+.parent-table td.parent-col-no {
+  color: var(--muted);
+  font-weight: 700;
+}
+
 .parent-table th:nth-child(3),
-.parent-table td:nth-child(3) { text-align: right; }
+.parent-table td:nth-child(3),
+.parent-table th:nth-child(4),
+.parent-table td:nth-child(4) { text-align: right; }
+
+.parent-missing {
+  color: var(--muted);
+  font-weight: 700;
+}
 
 .parent-score {
   font-variant-numeric: tabular-nums;

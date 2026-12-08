@@ -112,8 +112,8 @@
       {% if chart %}
       <section class="parent-panel">
         <div class="parent-panel-head">
-          <h2>Subject performance</h2>
-          <p>Each point is that subject's score out of 100.</p>
+          <h2>Learning Areas Performance</h2>
+          <p>Each point is that learning area's score out of 100.</p>
         </div>
         <div class="parent-chart-wrap">
           {% set count = chart|length %}
@@ -122,7 +122,7 @@
           {% set plot_top = 28 %}
           {% set plot_height = 140 %}
           {% set ns = namespace(points="") %}
-          <svg class="parent-chart" viewBox="0 0 {{ width }} 230" role="img" aria-label="Subject scores">
+          <svg class="parent-chart" viewBox="0 0 {{ width }} 230" role="img" aria-label="Learning areas performance">
             {% for mark in [100, 75, 50, 25, 0] %}
             {% set y = plot_top + (100 - mark) / 100 * plot_height %}
             <line class="parent-chart-grid" x1="44" y1="{{ y }}" x2="{{ width - 12 }}" y2="{{ y }}" />
@@ -154,12 +154,13 @@
 
       <section class="parent-panel parent-panel-table">
         <div class="parent-panel-head parent-panel-head-pad">
-          <h2>Learning areas</h2>
+          <h2>Marks and performance levels</h2>
         </div>
         <div class="parent-table-wrap">
           <table class="parent-table">
             <thead>
               <tr>
+                <th scope="col" class="parent-col-no">No.</th>
                 <th scope="col">Learning area</th>
                 <th scope="col">Score</th>
                 <th scope="col">Grade</th>
@@ -168,8 +169,15 @@
             <tbody>
               {% for subject in sitting.subjects %}
               <tr>
+                <td class="parent-col-no">{{ loop.index }}</td>
                 <td>{{ subject.subject_name }}</td>
-                <td class="parent-score">{{ subject.marks }} <span>/ {{ subject.marks_out_of }}</span></td>
+                <td class="parent-score">
+                  {% if subject.marks is not none %}
+                    {{ subject.marks }} <span>/ {{ subject.marks_out_of }}</span>
+                  {% else %}
+                    <span class="parent-missing">—</span>
+                  {% endif %}
+                </td>
                 <td><span class="parent-grade">{{ subject.grade or "—" }}</span></td>
               </tr>
               {% endfor %}

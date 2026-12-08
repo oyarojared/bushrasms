@@ -168,6 +168,7 @@ def get_student_academic_history(student_id):
             letter_grade, points = resolve_844_grade(mark.marks, subject.category)
             entry["subjects"].append(
                 {
+                    "subject_id": subject.id,
                     "subject_name": subject.name,
                     "subject_code": subject.code,
                     "subject_category": subject.category,
@@ -183,6 +184,7 @@ def get_student_academic_history(student_id):
             grade_info = resolve_grade(paper.class_id, mark.marks)
             entry["subjects"].append(
                 {
+                    "subject_id": subject.id,
                     "subject_name": subject.name,
                     "subject_code": subject.code,
                     "subject_category": subject.category,
