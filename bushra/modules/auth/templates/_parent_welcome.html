@@ -1,7 +1,6 @@
 <section class="parent-welcome">
-  {% if school %}
   <div class="parent-identity">
-    {% if school.logo %}
+    {% if school and school.logo %}
     <img
       class="parent-school-logo"
       src="{{ url_for('admin.serve_passport', filename=school.logo) }}"
@@ -9,14 +8,16 @@
       onerror="this.remove()"
     />
     {% endif %}
-    <p class="parent-school">{{ school.branch_name }}</p>
-    <div class="parent-school-rule" aria-hidden="true"><span></span></div>
-    {% if school.motto %}
-    <p class="parent-motto">{{ school.motto }}</p>
-    {% endif %}
+    <div class="parent-identity-copy">
+      {% if school %}
+      <p class="parent-school">{{ school.branch_name }}</p>
+      {% if school.motto %}
+      <p class="parent-motto">{{ school.motto }}</p>
+      {% endif %}
+      {% endif %}
+      <p class="parent-welcome-note">
+        Welcome to the parent portal. We give you access to the academic information for your {{ "children" if learners|length > 1 else "child" }}.
+      </p>
+    </div>
   </div>
-  {% endif %}
-  <p class="parent-welcome-note">
-    Welcome to the parent portal. We give you access to the academic information for your {{ "children" if learners|length > 1 else "child" }}.
-  </p>
 </section>

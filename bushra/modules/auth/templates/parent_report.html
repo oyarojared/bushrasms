@@ -9,19 +9,19 @@
     {% include "_parent_bar.html" %}
     <main class="parent-main">
       {% include "_parent_welcome.html" %}
+      <a class="parent-back" href="{{ url_for('auth.parent_child', student_id=student.id) }}">
+        <span class="parent-back-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path fill="currentColor" d="M14.7 5.3a1 1 0 0 1 0 1.4L10.4 11H19a1 1 0 1 1 0 2h-8.6l4.3 4.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0z"/>
+          </svg>
+        </span>
+        <span>Back</span>
+      </a>
       {% include "_parent_learner_select.html" %}
 
       {% include "_parent_exam_select.html" %}
 
       <header class="parent-report-head">
-        <a class="parent-back" href="{{ url_for('auth.parent_child', student_id=student.id) }}">
-          <span class="parent-back-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false">
-              <path fill="currentColor" d="M14.7 5.3a1 1 0 0 1 0 1.4L10.4 11H19a1 1 0 1 1 0 2h-8.6l4.3 4.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0z"/>
-            </svg>
-          </span>
-          <span>Back to {{ student.fullname }}</span>
-        </a>
         <div>
           <p class="parent-kicker">{{ sitting.grade_form }}{% if sitting.stream %} · {{ sitting.stream }}{% endif %}</p>
           <h1>{{ sitting.title }}</h1>
@@ -29,8 +29,13 @@
       </header>
 
       <div class="parent-summary">
-        <div>
-          <span>{% if sitting.is_844 %}Mean grade{% else %}Performance level{% endif %}</span>
+        <div class="parent-stat-card parent-stat-level">
+          <span class="parent-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path fill="currentColor" d="M12 2.2 14.4 4l2.9.4.8 2.8 2.3 1.8-1 2.8.4 2.9-2.6 1.4L15.1 20 12 18.8 8.9 20l-2.1-2.9-2.6-1.4.4-2.9-1-2.8 2.3-1.8.8-2.8 2.9-.4L12 2.2Zm-1.1 11.2 4.1-4.1-1.4-1.4-2.7 2.7-1.2-1.2-1.4 1.4 2.6 2.6Z"/>
+            </svg>
+          </span>
+          <span class="parent-stat-label">{% if sitting.is_844 %}Mean grade{% else %}Performance level{% endif %}</span>
           <strong>
             {% if sitting.is_844 %}
               {{ sitting.summary.mean_grade or "—" }}
@@ -43,25 +48,45 @@
           {% endif %}
         </div>
         {% if sitting.is_844 and sitting.summary.total_points is not none %}
-        <div class="parent-stat-live">
-          <span>Points</span>
+        <div class="parent-stat-card parent-stat-average parent-stat-live">
+          <span class="parent-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path fill="currentColor" d="M4 19V10h3.4v9H4Zm6.3 0V4h3.4v15h-3.4ZM16.6 19v-6H20v6h-3.4Z"/>
+            </svg>
+          </span>
+          <span class="parent-stat-label">Points</span>
           <strong><span data-count="{{ sitting.summary.total_points }}">{{ sitting.summary.total_points }}</span></strong>
         </div>
         {% elif sitting.summary.average %}
-        <div class="parent-stat-live">
-          <span>Average marks</span>
+        <div class="parent-stat-card parent-stat-average parent-stat-live">
+          <span class="parent-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path fill="currentColor" d="M4 19V10h3.4v9H4Zm6.3 0V4h3.4v15h-3.4ZM16.6 19v-6H20v6h-3.4Z"/>
+            </svg>
+          </span>
+          <span class="parent-stat-label">Average marks</span>
           <strong><span data-count="{{ sitting.summary.average }}">{{ sitting.summary.average }}</span></strong>
         </div>
         {% endif %}
         {% if ranking.overall_position %}
-        <div class="parent-stat-live">
-          <span>Position</span>
+        <div class="parent-stat-card parent-stat-rank parent-stat-live">
+          <span class="parent-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path fill="currentColor" d="M8 3h8v2h3.5v3.2a4 4 0 0 1-3.2 3.9 6 6 0 0 1-3.3 2.6V18h3v2H8v-2h3v-3.3a6 6 0 0 1-3.3-2.6 4 4 0 0 1-3.2-3.9V5H8V3Zm8.5 4.2V6.5h-1.2v3.4a2.5 2.5 0 0 0 1.2-2.7ZM7.7 9.9V6.5H6.5v.7a2.5 2.5 0 0 0 1.2 2.7Z"/>
+            </svg>
+          </span>
+          <span class="parent-stat-label">Position</span>
           <strong><span data-count="{{ ranking.overall_position }}">{{ ranking.overall_position }}</span> <em>of {{ ranking.overall_total }}</em></strong>
         </div>
         {% endif %}
         {% if sitting.stream and ranking.stream_position %}
-        <div class="parent-stat-live">
-          <span>Stream</span>
+        <div class="parent-stat-card parent-stat-stream parent-stat-live">
+          <span class="parent-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path fill="currentColor" d="M5 3h2v18H5V3Zm3 2h12l-2.2 4.2L20 13.5H8V5Z"/>
+            </svg>
+          </span>
+          <span class="parent-stat-label">Stream</span>
           <strong><span data-count="{{ ranking.stream_position }}">{{ ranking.stream_position }}</span> <em>of {{ ranking.stream_total }}</em></strong>
         </div>
         {% endif %}
@@ -129,26 +154,28 @@
 
       <section class="parent-panel parent-panel-table">
         <div class="parent-panel-head parent-panel-head-pad">
-          <h2>Subjects</h2>
+          <h2>Learning areas</h2>
         </div>
-        <table class="parent-table">
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th>Score</th>
-              <th>Grade</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for subject in sitting.subjects %}
-            <tr>
-              <td>{{ subject.subject_name }}</td>
-              <td class="parent-score">{{ subject.marks }} <span>/ {{ subject.marks_out_of }}</span></td>
-              <td><span class="parent-grade">{{ subject.grade or "—" }}</span></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        <div class="parent-table-wrap">
+          <table class="parent-table">
+            <thead>
+              <tr>
+                <th scope="col">Learning area</th>
+                <th scope="col">Score</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for subject in sitting.subjects %}
+              <tr>
+                <td>{{ subject.subject_name }}</td>
+                <td class="parent-score">{{ subject.marks }} <span>/ {{ subject.marks_out_of }}</span></td>
+                <td><span class="parent-grade">{{ subject.grade or "—" }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <a
@@ -179,5 +206,113 @@
       </script>
     </main>
     {% include "_parent_footer.html" %}
+    <div id="parentDownloadBlocker" class="parent-blocker" hidden>
+      <div
+        class="parent-blocker-panel"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="parentBlockerTitle"
+        aria-describedby="parentBlockerMessage"
+      >
+        <div class="parent-blocker-spinner" aria-hidden="true">
+          <span class="parent-blocker-ring"></span>
+          <span class="parent-blocker-ring parent-blocker-ring-delay"></span>
+        </div>
+        <h2 id="parentBlockerTitle">Preparing report card</h2>
+        <p id="parentBlockerMessage">Please wait while the PDF is created.</p>
+        <div class="parent-blocker-progress" aria-hidden="true">
+          <div class="parent-blocker-progress-bar"></div>
+        </div>
+        <button type="button" class="parent-blocker-close" hidden>Close</button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var link = document.querySelector(".parent-download");
+        var blocker = document.getElementById("parentDownloadBlocker");
+        if (!link || !blocker) return;
+        var title = document.getElementById("parentBlockerTitle");
+        var message = document.getElementById("parentBlockerMessage");
+        var spinner = blocker.querySelector(".parent-blocker-spinner");
+        var progress = blocker.querySelector(".parent-blocker-progress");
+        var closeBtn = blocker.querySelector(".parent-blocker-close");
+        var busy = false;
+
+        function showBlocker() {
+          title.textContent = "Preparing report card";
+          message.textContent = "Please wait while the PDF is created.";
+          spinner.hidden = false;
+          progress.hidden = false;
+          closeBtn.hidden = true;
+          blocker.hidden = false;
+          document.body.classList.add("parent-blocker-active");
+        }
+
+        function hideBlocker() {
+          blocker.hidden = true;
+          document.body.classList.remove("parent-blocker-active");
+          link.removeAttribute("aria-busy");
+          busy = false;
+        }
+
+        function showError(text) {
+          title.textContent = "Report card not ready";
+          message.textContent = text;
+          spinner.hidden = true;
+          progress.hidden = true;
+          closeBtn.hidden = false;
+          closeBtn.focus();
+          busy = false;
+          link.removeAttribute("aria-busy");
+        }
+
+        function filenameFrom(response) {
+          var header = response.headers.get("Content-Disposition") || "";
+          var match = header.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)/i);
+          if (!match || !match[1]) return "report-card.pdf";
+          try { return decodeURIComponent(match[1]); }
+          catch (error) { return match[1]; }
+        }
+
+        closeBtn.addEventListener("click", hideBlocker);
+
+        link.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (busy) return;
+          busy = true;
+          link.setAttribute("aria-busy", "true");
+          showBlocker();
+          fetch(link.href, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+            .then(function (response) {
+              var type = response.headers.get("Content-Type") || "";
+              if (response.ok && type.indexOf("application/pdf") !== -1) {
+                return response.blob().then(function (blob) {
+                  return { blob: blob, filename: filenameFrom(response) };
+                });
+              }
+              if (response.redirected && response.url) {
+                window.location.href = response.url;
+                return null;
+              }
+              throw new Error("Could not prepare that report card. Please try again.");
+            })
+            .then(function (file) {
+              if (!file) return;
+              var url = window.URL.createObjectURL(file.blob);
+              var download = document.createElement("a");
+              download.href = url;
+              download.download = file.filename;
+              document.body.appendChild(download);
+              download.click();
+              download.remove();
+              window.URL.revokeObjectURL(url);
+              hideBlocker();
+            })
+            .catch(function (error) {
+              showError(error.message || "Could not prepare that report card. Please try again.");
+            });
+        });
+      })();
+    </script>
   </body>
 </html>

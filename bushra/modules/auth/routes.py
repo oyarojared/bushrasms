@@ -24,6 +24,7 @@ from ..admin.services.parents import (
     subject_chart,
     subjects_needing_attention,
 )
+from ..admin.services.grading_844 import normalize_form_name
 from ..admin.services.report import NoExamMarks
 from ..admin.services.report_pdf import pdf_http_headers, render_class_report_pdf
 from ..admin.services.roll_call import student_attendance
@@ -130,15 +131,24 @@ def parent_child(student_id):
         history = []
         flash("Results could not be loaded yet.", "warning")
     learners = children_for(current_user)
+    attendance = student_attendance(student.id)
     return render_template(
         "parent_child.html",
         student=student,
         learners=learners,
         school=portal_school(learners, student),
         history=history,
-        attendance=student_attendance(student.id),
+        attendance=attendance,
+        show_cbe_projects=_shows_cbe_projects(student),
         passport=_passport_name(student),
     )
+
+
+def _shows_cbe_projects(student):
+    """Form 3 and Form 4 are 8-4-4 and do not have CBE projects."""
+    class_info = getattr(student, "class_info", None)
+    grade = getattr(class_info, "grade_form", "") if class_info else ""
+    return normalize_form_name(grade or "") not in ("Form 3", "Form 4")
 
 
 def _published_history(student_id):

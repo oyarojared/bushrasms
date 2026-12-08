@@ -263,8 +263,8 @@ def test_several_children_are_chosen_from_a_select(app, db, client):
 
     child = client.get(f"/auth/parent/children/{older.id}")
     assert b"<select" in child.data
-    assert b"Asha" in child.data
-    assert b"Baraka" in child.data
+    assert b"ASHA" in child.data
+    assert b"BARAKA" in child.data
     assert b"parent-switch" not in child.data
 
 

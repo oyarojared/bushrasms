@@ -1,4 +1,4 @@
-{% set page_title = "Shuleka | " ~ student.fullname %}
+{% set page_title = "Shuleka | " ~ (student.fullname|upper) %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -19,7 +19,7 @@
       <section class="parent-hero">
         {% set person = student %}
         {% include "_parent_avatar.html" %}
-        <h1>{{ student.fullname }}</h1>
+        <h1>{{ student.fullname|upper }}</h1>
         <dl class="parent-facts">
           <div>
             <dt>Class</dt>
@@ -66,7 +66,7 @@
         </dl>
       </section>
 
-      <div class="parent-layout">
+      <div class="parent-layout{% if not attendance.has_marks %} parent-layout-single{% endif %}">
         <section class="parent-panel" id="results">
           <div class="parent-panel-head">
             <h2>Results</h2>
@@ -79,18 +79,12 @@
           {% endif %}
         </section>
 
+        {% if attendance.has_marks %}
         <section class="parent-panel" id="attendance">
           <div class="parent-panel-head">
             <h2>Attendance</h2>
-            {% if attendance.has_marks %}
             <p>Present on {{ attendance.rate }}% of marked days.</p>
-            {% else %}
-            <p>Roll call for this learner.</p>
-            {% endif %}
           </div>
-          {% if not attendance.has_marks %}
-          <p class="parent-empty">No roll call has been saved for this learner yet.</p>
-          {% else %}
           <div class="parent-stats">
             <div class="parent-stat">
               <strong>{{ attendance.marked_days }}</strong>
@@ -118,10 +112,11 @@
             </div>
             {% endfor %}
           </div>
-          {% endif %}
         </section>
+        {% endif %}
       </div>
 
+      {% if show_cbe_projects %}
       <section class="parent-panel" id="projects">
         <div class="parent-panel-head">
           <h2>Project photos</h2>
@@ -135,6 +130,7 @@
           <small>When the school adds them, they will show in this space.</small>
         </div>
       </section>
+      {% endif %}
     </main>
     {% include "_parent_footer.html" %}
   </body>
