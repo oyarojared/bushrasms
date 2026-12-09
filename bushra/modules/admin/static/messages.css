@@ -130,10 +130,6 @@
   color: #9f1239;
 }
 
-.main-content:has(.msg-page) .dashboard-context-bar {
-  display: none;
-}
-
 .msg-page {
   padding: 0.4rem 0.2rem 2rem;
 }

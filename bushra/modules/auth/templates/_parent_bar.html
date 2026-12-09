@@ -6,11 +6,15 @@
     </a>
     <div class="parent-bar-actions">
       {% if current_user.is_authenticated and current_user.is_parent %}
-      <a class="parent-notices-link{% if parent_notice_unread %} has-unread{% endif %}" href="{{ url_for('auth.parent_notices') }}">
+      <a
+        class="parent-notices-link{% if parent_notice_unread %} has-unread{% endif %}"
+        href="{{ url_for('auth.parent_notices') }}"
+        aria-label="Notifications{% if parent_notice_unread %} ({{ parent_notice_unread }} unread){% endif %}"
+        title="{% if parent_notice_unread %}{{ parent_notice_unread }} unopened notification{{ 's' if parent_notice_unread != 1 else '' }}{% else %}Notifications{% endif %}"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.1-1.5h-4.2A2.2 2.2 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 1 0-4 0v.8A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7L19 16Z"/>
         </svg>
-        <span>Notifications</span>
         {% if parent_notice_unread %}
         <span class="parent-notice-count">{{ parent_notice_unread }}</span>
         {% endif %}
