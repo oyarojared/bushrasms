@@ -4,15 +4,11 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import datetime
 
 from flask import current_app
 
-try:
-    NAIROBI = ZoneInfo("Africa/Nairobi")
-except Exception:
-    NAIROBI = timezone(timedelta(hours=3))
+from .clock import NAIROBI
 
 
 def _store_path():

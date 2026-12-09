@@ -268,7 +268,7 @@
           <td data-label="Sent to">{{ row.notice.audience_label }}</td>
           <td class="text-end" data-label="Sent">{{ row.sent_count }}</td>
           <td class="text-end" data-label="Opened">{{ row.opened_count }}</td>
-          <td class="text-nowrap" data-label="When">{{ row.notice.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td class="text-nowrap" data-label="When">{{ row.notice.created_at|nairobi }}</td>
           <td class="msg-action" data-label="Delete">
             <form
               class="msg-delete-form"
@@ -315,7 +315,7 @@
           <td data-label="Sent to">{{ row.message.audience_label }}</td>
           <td class="text-end" data-label="Sent">{{ row.sent_count }}</td>
           <td class="text-end" data-label="Opened">{{ row.opened_count }}</td>
-          <td class="text-nowrap" data-label="When">{{ row.message.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td class="text-nowrap" data-label="When">{{ row.message.created_at|nairobi }}</td>
           <td class="msg-action" data-label="Delete">
             <form
               class="msg-delete-form"
@@ -369,7 +369,7 @@
             <div class="msg-preview">{{ item.message.body|truncate(120, True) }}</div>
           </td>
           <td class="msg-from" data-label="From">{{ item.message.sender.fullname }}</td>
-          <td class="msg-when text-nowrap" data-label="When">{{ item.message.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td class="msg-when text-nowrap" data-label="When">{{ item.message.created_at|nairobi }}</td>
           <td class="msg-status" data-label="Status">
             {% if not item.opened_at %}
             <span class="msg-unread-pill">New</span>

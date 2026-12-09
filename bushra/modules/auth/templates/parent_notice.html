@@ -19,7 +19,7 @@
         <p class="parent-kicker">{{ item.notice.branch.branch_name|upper if item.notice.branch else "School" }}</p>
         <h1>{{ item.notice.title }}</h1>
         <p class="parent-notice-meta">
-          {{ item.notice.created_at.strftime('%d %b %Y, %H:%M') }}
+          {{ item.notice.created_at|nairobi }}
           · {{ item.notice.audience_label }}
         </p>
         <div class="parent-notice-body">{{ item.notice.body }}</div>

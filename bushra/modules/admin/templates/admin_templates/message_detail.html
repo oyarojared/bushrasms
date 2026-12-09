@@ -14,7 +14,7 @@
     <p>{{ item.message.body }}</p>
     <div class="msg-detail-meta">
       <span><i class="bi bi-person"></i> {{ item.message.sender.fullname }}</span>
-      <span><i class="bi bi-clock"></i> {{ item.message.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+      <span><i class="bi bi-clock"></i> {{ item.message.created_at|nairobi }}</span>
     </div>
   </article>
 </div>

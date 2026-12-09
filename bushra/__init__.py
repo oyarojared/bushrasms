@@ -153,4 +153,8 @@ def create_app(config_object=None):
 
     app.add_template_global(nav_unread_count)
 
+    from .modules.admin.utils.clock import nairobi_time
+
+    app.add_template_filter(nairobi_time, name="nairobi")
+
     return app

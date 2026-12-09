@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from ..bushra.modals.branches_db import Branch, BranchClasses
 from ..bushra.modals.messages_db import StaffMessage
 from ..bushra.modals.parent_notices_db import ParentNoticeRecipient
@@ -194,6 +196,41 @@ def test_a_short_parent_phone_does_not_count_as_a_portal_account(app, db):
         assert "full mobile number" in str(error)
     else:
         raise AssertionError("A short parent phone was treated as a portal account.")
+
+
+def test_sent_time_is_shown_in_nairobi(app, db, client):
+    branch, grade4, _grade5 = _school(db, name="Clock School", code="PN007")
+    admin = _teacher(db, branch, "0711000007", "Admin Seven", "admin07", is_admin=True)
+    _learner(db, branch, grade4, "Asha", 71, "0712345678")
+    db.session.commit()
+    notice = send_notice(
+        admin,
+        branch_id=branch.id,
+        audience="school",
+        title="Assembly",
+        body="Line up at the gate.",
+    )
+    notice.created_at = datetime(2026, 12, 9, 6, 56)
+    db.session.commit()
+
+    logged_in = client.post(
+        "/auth/login",
+        data={"username": "admin07", "password": "secret12"},
+    )
+    assert logged_in.status_code == 302
+    sent = client.get("/admin/messages?tab=sent&to=parents")
+    assert b"09 Dec 2026, 09:56" in sent.data
+    client.get("/auth/logout")
+
+    client.post(
+        "/auth/parent-login",
+        data={"phone": "0712345678", "pin": "5678"},
+    )
+    recipient = ParentNoticeRecipient.query.one()
+    detail = client.get(f"/auth/parent/notices/{recipient.id}")
+    assert b"09 Dec 2026, 09:56" in detail.data
+    listing = client.get("/auth/parent/notices")
+    assert b"09 Dec 2026" in listing.data
 
 
 def test_a_teacher_cannot_send_a_parent_notice(app, db):

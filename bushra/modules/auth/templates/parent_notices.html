@@ -26,7 +26,7 @@
           {% for item in listing.items %}
           <a class="parent-notice{% if not item.opened_at %} is-new{% endif %}" href="{{ url_for('auth.parent_notice', recipient_id=item.id) }}">
             <span class="parent-notice-title">{{ item.notice.title }}</span>
-            <span class="parent-notice-when">{{ item.notice.created_at.strftime('%d %b %Y') }}</span>
+            <span class="parent-notice-when">{{ item.notice.created_at|nairobi('%d %b %Y') }}</span>
             {% if not item.opened_at %}<span class="parent-notice-new">New</span>{% endif %}
           </a>
           {% endfor %}

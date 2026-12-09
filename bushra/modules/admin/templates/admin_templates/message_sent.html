@@ -10,7 +10,7 @@
     <h2>{{ message.title }}</h2>
     <div class="msg-meta">
       {{ message.audience_label }}
-      · {{ message.created_at.strftime('%d %b %Y, %H:%M') }}
+      · {{ message.created_at|nairobi }}
       · {{ sent_count }} sent
       · {{ opened_count }} opened
     </div>
@@ -37,7 +37,7 @@
           <td>{{ row.teacher.fullname }}</td>
           <td>
             {% if row.opened_at %}
-            <span class="msg-opened">{{ row.opened_at.strftime('%d %b %Y, %H:%M') }}</span>
+            <span class="msg-opened">{{ row.opened_at|nairobi }}</span>
             {% else %}
             <span class="msg-unopened">Not opened</span>
             {% endif %}
