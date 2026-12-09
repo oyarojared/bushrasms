@@ -16,7 +16,7 @@ import traceback
 from pathlib import Path
 
 from .pdf_render import html_to_pdf_bytes, merge_pdf_bytes
-from .report import NoExamMarks
+from .report import MissingPerformanceLevels, NoExamMarks
 from .report_pdf import (
     CHUNK_SIZE,
     build_report_bundle,
@@ -192,11 +192,12 @@ def advance_class_pdf_job(job_id: str) -> dict | None:
                 message=f"Generating PDF ({done} of {total})…",
             )
         return read_job(job_id)
-    except NoExamMarks as exc:
+    except (NoExamMarks, MissingPerformanceLevels) as exc:
         write_job(
             job_id,
             status="error",
             error=str(exc),
+            error_code=getattr(exc, "code", None),
             message=str(exc),
         )
         return read_job(job_id)

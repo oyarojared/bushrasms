@@ -1,0 +1,51 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import sidebar %}
+{% block side_nav %}
+{{ sidebar("Sms & Notifications", current_user) }}
+{% endblock %}
+{% block main_content %}
+<div class="msg-page">
+  <p><a href="{{ url_for('admin.messages', tab='sent', to='parents') }}">Back to sent</a></p>
+  <article class="msg-detail">
+    <h2>{{ notice.title }}</h2>
+    <div class="msg-meta">
+      {{ notice.audience_label }}
+      · {{ notice.created_at.strftime('%d %b %Y, %H:%M') }}
+      · {{ sent_count }} sent
+      · {{ opened_count }} opened
+    </div>
+    <p class="parent-notice-body">{{ notice.body }}</p>
+    <form
+      class="msg-delete-form"
+      method="post"
+      action="{{ url_for('admin.parent_notice_sent_delete', notice_id=notice.id) }}"
+      onsubmit="return confirm('Delete this notice? It will disappear from every parent portal.');"
+    >
+      <button type="submit" class="msg-delete-btn">Delete notice</button>
+      <span>This removes it from Sent and from every parent portal.</span>
+    </form>
+    <table class="msg-table">
+      <thead>
+        <tr>
+          <th>Parent</th>
+          <th>Opened</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in notice.recipients %}
+        <tr>
+          <td>{{ row.parent.fullname if row.parent else "Parent" }}</td>
+          <td>
+            {% if row.opened_at %}
+            <span class="msg-opened">{{ row.opened_at.strftime('%d %b %Y, %H:%M') }}</span>
+            {% else %}
+            <span class="msg-unopened">Not opened</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </article>
+</div>
+{% endblock %}

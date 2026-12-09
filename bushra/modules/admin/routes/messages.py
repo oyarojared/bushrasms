@@ -3,6 +3,8 @@ from flask_login import current_user, login_required
 
 from ....modals.branches_db import Branch
 from .. import admin_bp
+from ..services.parent_notices import learner_choices, send_notice
+from ..services.parent_notices import sent_page as parent_sent_page
 from ..services.staff_messages import (
     ALL_USERS,
     MessageError,
@@ -69,12 +71,16 @@ def _compose_context(branch_id, draft=None):
         "branch_name": "All users, every school" if everyone else (branch.branch_name if branch else ""),
         "class_choices": classes,
         "teacher_choices": teachers,
+        "learner_choices": learner_choices(
+            current_user, None if everyone else branch_id, draft.get("class_value", "")
+        ),
         "draft": {
             "title": draft.get("title", ""),
             "body": draft.get("body", ""),
             "audience": audience,
             "class_value": draft.get("class_value", ""),
             "teacher_id": draft.get("teacher_id", ""),
+            "student_id": draft.get("student_id", ""),
         },
     }
 
@@ -89,8 +95,26 @@ def messages():
             "audience": request.form.get("audience", ""),
             "class_value": request.form.get("class_value", ""),
             "teacher_id": request.form.get("teacher_id", ""),
+            "student_id": request.form.get("student_id", ""),
+        }
+        parent_audience = {
+            "parents_school": "school",
+            "parents_class": "class",
+            "parents_learner": "learner",
         }
         try:
+            if draft["audience"] in parent_audience:
+                send_notice(
+                    current_user,
+                    branch_id=request.form.get("branch_id"),
+                    audience=parent_audience[draft["audience"]],
+                    title=draft["title"],
+                    body=draft["body"],
+                    class_value=draft["class_value"],
+                    student_id=draft["student_id"],
+                )
+                flash("Notice sent to parents.", "success")
+                return redirect(url_for("admin.messages", tab="sent", to="parents"))
             send_in_app(
                 current_user,
                 branch_id=request.form.get("branch_id"),
@@ -109,6 +133,7 @@ def messages():
             return render_template(
                 "admin_templates/messages.html",
                 tab="compose",
+                sent_to="staff",
                 inbox=inbox_for(current_user),
                 sent=sent_for(current_user),
                 **_compose_context(branch_id, draft),
@@ -133,17 +158,28 @@ def messages():
         tab = "inbox"
     page = _page_number()
     branch_id = _selected_branch_id() if can_send else None
+    sent_to = "parents" if can_send and request.args.get("to") == "parents" else "staff"
     inbox = inbox_page(current_user, page if tab == "inbox" else 1)
-    sent = sent_page(current_user, page if tab == "sent" else 1)
+    if tab == "sent" and sent_to == "parents":
+        sent = parent_sent_page(current_user, page)
+    else:
+        sent = sent_page(current_user, page if tab == "sent" else 1)
     active = inbox if tab == "inbox" else sent if tab == "sent" else None
     if active is not None and active.pages and page > active.pages:
-        return redirect(url_for("admin.messages", tab=tab, page=active.pages))
+        extra = {"to": "parents"} if sent_to == "parents" else {}
+        return redirect(url_for("admin.messages", tab=tab, page=active.pages, **extra))
+    query_draft = {
+        "audience": request.args.get("audience", ""),
+        "class_value": request.args.get("class_value", ""),
+        "student_id": request.args.get("student_id", ""),
+    }
     return render_template(
         "admin_templates/messages.html",
         tab=tab,
+        sent_to=sent_to,
         inbox=inbox,
         sent=sent,
-        **_compose_context(branch_id),
+        **_compose_context(branch_id, query_draft),
     )
 
 

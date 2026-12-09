@@ -66,6 +66,7 @@ from ..services.leaving_certificate import (
     context_from_form,
     is_leaving_certificate_eligible,
     render_leaving_certificate_pdf,
+    schools_have_form_3_or_4,
     student_form_defaults,
 )
 from ..services.transfer_letter import (
@@ -200,6 +201,10 @@ def student_dash():
             "Close the year, move classes up, keep repeaters, and complete Form 4."
             if schools_have_form_4(accessible_branch_ids())
             else "Close the year, move classes up, and keep repeaters."
+        ),
+        can_issue_leaving_certificate=(
+            can_issue_official_letters()
+            and schools_have_form_3_or_4(accessible_branch_ids())
         ),
     )
 
@@ -705,6 +710,13 @@ def _leaving_certificate_flow(student=None):
     if student is not None and not is_leaving_certificate_eligible(student):
         flash("Leaving certificates are issued for Form 4 students only.", "warning")
         return redirect(url_for("admin.student_profile", student_id=student.id))
+
+    if student is None and not schools_have_form_3_or_4(accessible_branch_ids()):
+        flash(
+            "Leaving certificates are for schools that have Form 3 or Form 4.",
+            "warning",
+        )
+        return redirect(url_for("admin.student_dash"))
 
     branch = None
     if student is not None:

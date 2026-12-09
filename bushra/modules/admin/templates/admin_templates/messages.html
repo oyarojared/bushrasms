@@ -1,16 +1,16 @@
 {% extends "admin_dash_layout.html" %}
 {% from "_macros.html" import render_flash_messages, sidebar %}
 {% block side_nav %}
-{{ sidebar("Messages", current_user) }}
+{{ sidebar("Sms & Notifications", current_user) }}
 {% endblock %}
 {% block main_content %}
 <div class="msg-page">
-  {% macro msg_pager(listing, tab) %}
+  {% macro msg_pager(listing, tab, sent_to='') %}
   {% if listing.pages > 1 %}
   <nav class="msg-pager" aria-label="Message pages">
     <div class="msg-pager-bar">
       {% if listing.has_prev %}
-      <a href="{{ url_for('admin.messages', tab=tab, page=listing.prev_num) }}">Previous</a>
+      <a href="{{ url_for('admin.messages', tab=tab, page=listing.prev_num, to=sent_to) if sent_to else url_for('admin.messages', tab=tab, page=listing.prev_num) }}">Previous</a>
       {% else %}
       <span class="is-disabled">Previous</span>
       {% endif %}
@@ -19,14 +19,14 @@
           {% if number == listing.page %}
           <span class="is-current">{{ number }}</span>
           {% else %}
-          <a href="{{ url_for('admin.messages', tab=tab, page=number) }}">{{ number }}</a>
+          <a href="{{ url_for('admin.messages', tab=tab, page=number, to=sent_to) if sent_to else url_for('admin.messages', tab=tab, page=number) }}">{{ number }}</a>
           {% endif %}
         {% else %}
         <span class="is-gap">…</span>
         {% endif %}
       {% endfor %}
       {% if listing.has_next %}
-      <a href="{{ url_for('admin.messages', tab=tab, page=listing.next_num) }}">Next</a>
+      <a href="{{ url_for('admin.messages', tab=tab, page=listing.next_num, to=sent_to) if sent_to else url_for('admin.messages', tab=tab, page=listing.next_num) }}">Next</a>
       {% else %}
       <span class="is-disabled">Next</span>
       {% endif %}
@@ -40,10 +40,10 @@
       <i class="bi bi-chat-dots"></i>
     </div>
     <div class="app-page-title-content">
-      <h6 class="app-page-title-heading">Messages</h6>
+      <h6 class="app-page-title-heading">Sms & Notifications</h6>
       <span class="app-page-title-subtitle">
         {% if can_send %}
-        Write a notice, then choose in-app or SMS.
+        Write to staff or parents. Parents see it in the parent portal.
         {% else %}
         Notices sent to you.
         {% endif %}
@@ -91,13 +91,15 @@
     <div class="msg-channels">
       <label class="msg-channel">
         <input type="radio" name="channel" value="in_app" checked />
+        <i class="bi bi-chat-dots" aria-hidden="true"></i>
         <span>
           In-app
-          <small>Shows in the teacher’s inbox. Free.</small>
+          <small>Shows in the staff inbox and the parent portal. Free.</small>
         </span>
       </label>
       <label class="msg-channel is-disabled">
         <input type="radio" name="channel" value="sms" disabled />
+        <i class="bi bi-phone" aria-hidden="true"></i>
         <span>
           SMS
           <small>Not available yet. This will text parents and teachers.</small>
@@ -109,6 +111,8 @@
       <div class="msg-field">
         {% if can_select_branch %}
         <label for="branch_id">School</label>
+        <div class="msg-input">
+        <i class="bi bi-house-door" aria-hidden="true"></i>
         <select
           class="form-select"
           id="branch_id"
@@ -122,15 +126,21 @@
           <option value="{{ value }}" {% if not message_everyone and selected_branch_id|string == value %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
+        </div>
         {% else %}
         <label>School</label>
         <input type="hidden" name="branch_id" value="{{ selected_branch_id or '' }}" />
-        <p class="msg-readonly">{{ branch_name }}</p>
+        <div class="msg-input">
+          <i class="bi bi-house-door" aria-hidden="true"></i>
+          <p class="msg-readonly">{{ branch_name }}</p>
+        </div>
         {% endif %}
       </div>
 
       <div class="msg-field" id="audienceField">
         <label for="audience">Send to</label>
+        <div class="msg-input">
+        <i class="bi bi-people" aria-hidden="true"></i>
         <select class="form-select" id="audience" name="audience">
           {% if message_everyone %}
           <option value="all" {% if draft.audience == 'all' %}selected{% endif %}>All users</option>
@@ -140,28 +150,53 @@
           <option value="school" {% if draft.audience == 'school' %}selected{% endif %}>All teachers in this school</option>
           <option value="class" {% if draft.audience == 'class' %}selected{% endif %}>Teachers of a class</option>
           <option value="teacher" {% if draft.audience == 'teacher' %}selected{% endif %}>One teacher</option>
+          {% if full_send %}
+          <option value="parents_school" {% if draft.audience == 'parents_school' %}selected{% endif %}>Parents at this school</option>
+          <option value="parents_class" {% if draft.audience == 'parents_class' %}selected{% endif %}>Parents of a class</option>
+          <option value="parents_learner" {% if draft.audience == 'parents_learner' %}selected{% endif %}>Parent of one learner</option>
+          {% endif %}
           {% endif %}
         </select>
+        </div>
       </div>
 
       <div class="msg-field" id="classField" {% if message_everyone %}hidden{% endif %}>
         <label for="class_value">Class</label>
+        <div class="msg-input">
+        <i class="bi bi-building" aria-hidden="true"></i>
         <select class="form-select" id="class_value" name="class_value">
           <option value="">Choose a class</option>
           {% for row in class_choices %}
           <option value="{{ row.value }}" {% if draft.class_value == row.value %}selected{% endif %}>{{ row.label }}</option>
           {% endfor %}
         </select>
+        </div>
+      </div>
+
+      <div class="msg-field" id="learnerField" {% if draft.audience != 'parents_learner' %}hidden{% endif %}>
+        <label for="student_id">Learner</label>
+        <div class="msg-input">
+        <i class="bi bi-mortarboard" aria-hidden="true"></i>
+        <select class="form-select" id="student_id" name="student_id">
+          <option value="">Choose a learner</option>
+          {% for row in learner_choices %}
+          <option value="{{ row.id }}" {% if draft.student_id|string == row.id|string %}selected{% endif %}>{{ row.name }}</option>
+          {% endfor %}
+        </select>
+        </div>
       </div>
 
       <div class="msg-field" id="teacherField" {% if message_everyone %}hidden{% endif %}>
         <label for="teacher_id">Teacher</label>
+        <div class="msg-input">
+        <i class="bi bi-person-badge" aria-hidden="true"></i>
         <select class="form-select" id="teacher_id" name="teacher_id">
           <option value="">Choose a teacher</option>
           {% for row in teacher_choices %}
           <option value="{{ row.id }}" {% if draft.teacher_id|string == row.id|string %}selected{% endif %}>{{ row.name }}</option>
           {% endfor %}
         </select>
+        </div>
       </div>
 
       <p
@@ -196,7 +231,67 @@
     </div>
   </form>
   {% elif tab == 'sent' %}
+  {% if can_send %}
+  <nav class="msg-tabs" aria-label="Who received the message">
+    <a href="{{ url_for('admin.messages', tab='sent') }}" class="{% if sent_to != 'parents' %}active{% endif %}">
+      <i class="bi bi-people"></i>
+      Staff
+    </a>
+    <a href="{{ url_for('admin.messages', tab='sent', to='parents') }}" class="{% if sent_to == 'parents' %}active{% endif %}">
+      <i class="bi bi-bell"></i>
+      Parents
+    </a>
+  </nav>
+  {% endif %}
+  {% if sent_to == 'parents' %}
   {% if sent.total %}
+  <div class="msg-table-wrap table-responsive">
+    <table class="table table-hover align-middle msg-sent-table mb-0">
+      <thead>
+        <tr>
+          <th class="msg-count">#</th>
+          <th>Title</th>
+          <th>Sent to</th>
+          <th class="text-end">Sent</th>
+          <th class="text-end">Opened</th>
+          <th>When</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sent.items %}
+        <tr>
+          <td class="msg-count" data-label="#">{{ (sent.page - 1) * sent.per_page + loop.index }}</td>
+          <td data-label="Title">
+            <a href="{{ url_for('admin.parent_notice_sent', notice_id=row.notice.id) }}">{{ row.notice.title }}</a>
+          </td>
+          <td data-label="Sent to">{{ row.notice.audience_label }}</td>
+          <td class="text-end" data-label="Sent">{{ row.sent_count }}</td>
+          <td class="text-end" data-label="Opened">{{ row.opened_count }}</td>
+          <td class="text-nowrap" data-label="When">{{ row.notice.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td class="msg-action" data-label="Delete">
+            <form
+              class="msg-delete-form"
+              method="post"
+              action="{{ url_for('admin.parent_notice_sent_delete', notice_id=row.notice.id) }}"
+              onsubmit="return confirm('Delete this notice? It will disappear from every parent portal.');"
+            >
+              <button type="submit" class="msg-delete-btn">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ msg_pager(sent, 'sent', 'parents') }}
+  {% else %}
+  <div class="msg-empty">
+    <i class="bi bi-send"></i>
+    <p>You have not sent a notification yet.</p>
+  </div>
+  {% endif %}
+  {% elif sent.total %}
   <div class="msg-table-wrap table-responsive">
     <table class="table table-hover align-middle msg-sent-table mb-0">
       <thead>
@@ -305,7 +400,9 @@
     const audience = document.getElementById("audience");
     const branch = document.getElementById("branch_id");
     const classField = document.getElementById("classField");
+    const classValue = document.getElementById("class_value");
     const teacherField = document.getElementById("teacherField");
+    const learnerField = document.getElementById("learnerField");
     const note = document.getElementById("everyoneNote");
     const notes = {
       all: "This goes to every staff account, in every school.",
@@ -319,10 +416,23 @@
         note.hidden = !everyone;
         if (everyone) note.textContent = notes[value] || notes.all;
       }
-      classField.hidden = everyone || value !== "class";
+      const parentsClass = value === "parents_class" || value === "parents_learner";
+      classField.hidden = everyone || (value !== "class" && !parentsClass);
       teacherField.hidden = everyone || value !== "teacher";
+      if (learnerField) learnerField.hidden = everyone || value !== "parents_learner";
     }
     audience.addEventListener("change", sync);
+    if (classValue) {
+      classValue.addEventListener("change", function () {
+        if (audience.value !== "parents_learner") return;
+        const params = new URLSearchParams();
+        params.set("tab", "compose");
+        if (branch && branch.value) params.set("branch_id", branch.value);
+        params.set("audience", "parents_learner");
+        params.set("class_value", classValue.value);
+        window.location = "{{ url_for('admin.messages') }}?" + params.toString();
+      });
+    }
     sync();
   })();
 </script>

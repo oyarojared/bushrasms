@@ -1,0 +1,52 @@
+{% set page_title = "Shuleka | Notifications" %}
+<!doctype html>
+<html lang="en">
+  <head>
+    {% include "_parent_head.html" %}
+  </head>
+  <body class="parent-body">
+    {% include "_parent_bar.html" %}
+    <main class="parent-main">
+      {% include "_parent_welcome.html" %}
+      <a class="parent-back" href="{{ url_for('auth.parent_home') }}">
+        <span class="parent-back-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path fill="currentColor" d="M14.7 5.3a1 1 0 0 1 0 1.4L10.4 11H19a1 1 0 1 1 0 2h-8.6l4.3 4.3a1 1 0 0 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0z"/>
+          </svg>
+        </span>
+        <span>Back</span>
+      </a>
+      <section class="parent-panel parent-notices">
+        <div class="parent-panel-head">
+          <h2>Notifications</h2>
+          <p>Messages from the school.</p>
+        </div>
+        {% if listing and listing.total %}
+        <div class="parent-notice-list">
+          {% for item in listing.items %}
+          <a class="parent-notice{% if not item.opened_at %} is-new{% endif %}" href="{{ url_for('auth.parent_notice', recipient_id=item.id) }}">
+            <span class="parent-notice-title">{{ item.notice.title }}</span>
+            <span class="parent-notice-when">{{ item.notice.created_at.strftime('%d %b %Y') }}</span>
+            {% if not item.opened_at %}<span class="parent-notice-new">New</span>{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+        {% if listing.pages > 1 %}
+        <nav class="parent-notice-pager" aria-label="Notification pages">
+          {% if listing.has_prev %}
+          <a href="{{ url_for('auth.parent_notices', page=listing.prev_num) }}">Previous</a>
+          {% endif %}
+          <span>{{ listing.page }} of {{ listing.pages }}</span>
+          {% if listing.has_next %}
+          <a href="{{ url_for('auth.parent_notices', page=listing.next_num) }}">Next</a>
+          {% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <p class="parent-empty">No notifications yet.</p>
+        {% endif %}
+      </section>
+    </main>
+    {% include "_parent_footer.html" %}
+  </body>
+</html>

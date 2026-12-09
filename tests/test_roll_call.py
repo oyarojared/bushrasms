@@ -703,7 +703,7 @@ def test_admin_can_open_settings_and_the_school_register(app, db, client):
     assert "Morning" in text
     assert "Counts as present" in text
     nav = text.split('class="nav flex-column', 1)[1].split("</ul>", 1)[0]
-    assert nav.find("Class Setup") < nav.find("Roll Call") < nav.find("Subjects")
+    assert nav.find("Class Setup") < nav.find("Sms &amp; Notifications") < nav.find("Roll Call") < nav.find("Subjects")
 
     monday = _monday()
     today = client.get(f"/admin/roll-call/today?date={monday.isoformat()}")

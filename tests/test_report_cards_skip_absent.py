@@ -5,11 +5,23 @@ import pytest
 from datetime import date
 
 from .test_cbe_report_summary import _branch, _class
-from ..bushra.modals.assessment_db import Exam, ExamPaper, StudentExamMark
+from ..bushra.modals.assessment_db import (
+    Exam,
+    ExamPaper,
+    GradeGradingScheme,
+    GradingBoundary,
+    GradingScheme,
+    GradingSystem,
+    StudentExamMark,
+)
 from ..bushra.modals.students_db import Student
 from ..bushra.modals.subjects_db import Subject
 from ..bushra.modules.admin.services.grading_844 import generate_class_reports
-from ..bushra.modules.admin.services.report import NoExamMarks, get_report_card_data
+from ..bushra.modules.admin.services.report import (
+    MissingPerformanceLevels,
+    NoExamMarks,
+    get_report_card_data,
+)
 from ..bushra.modules.admin.services.report_pdf import build_report_bundle
 
 
@@ -110,6 +122,38 @@ def test_844_report_cards_skip_a_learner_with_no_mark(db):
 
     bundle = build_report_bundle(branch.id, school_class.id, exam.id, stream="A")
     assert [row["student_id"] for row in bundle["report_data"]] == [sat.id, zero.id]
+
+
+def test_cbe_class_download_requires_performance_levels(db):
+    branch, school_class, exam, *_rest = _class_with_one_absent(db, "Grade 5")
+
+    with pytest.raises(MissingPerformanceLevels, match="Grading & Rules"):
+        build_report_bundle(branch.id, school_class.id, exam.id)
+
+
+def test_cbe_class_download_runs_when_performance_levels_exist(db):
+    branch, school_class, exam, *_rest = _class_with_one_absent(db, "Grade 4")
+    system = GradingSystem(name="CBC", description="CBE")
+    scheme = GradingScheme(system=system, name="Primary", is_active=True)
+    db.session.add(scheme)
+    db.session.flush()
+    db.session.add(
+        GradingBoundary(
+            scheme_id=scheme.id,
+            min_score=0,
+            max_score=100,
+            performance_level="ME",
+            points=4,
+            descriptor="Meets expectations",
+        )
+    )
+    db.session.add(GradeGradingScheme(grade_id=school_class.id, scheme_id=scheme.id))
+    db.session.commit()
+
+    bundle = build_report_bundle(branch.id, school_class.id, exam.id)
+
+    assert bundle["template"] == "academics/report_card.html"
+    assert bundle["report_data"]["max_points"] == 4
 
 
 def test_844_single_learner_with_no_mark_is_not_printed(db):

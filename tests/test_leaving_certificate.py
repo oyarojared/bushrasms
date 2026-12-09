@@ -22,6 +22,7 @@ from ..bushra.modules.admin.services.leaving_certificate import (
     headteacher_report_fits,
     is_leaving_certificate_eligible,
     leaving_certificate_context,
+    schools_have_form_3_or_4,
     report_word_count,
     reports_are_gender_neutral,
     school_name_for_certificate,
@@ -509,6 +510,41 @@ def test_school_name_drops_trailing_school(db):
     assert school_name_for_certificate("Alpha High School") == "ALPHA HIGH"
     branch = _branch(db, name="Alpha High School")
     assert branch_form_defaults(branch)["school_name"] == "Alpha High"
+
+
+def test_primary_without_form_3_or_4_has_no_leaving_certificate_button(app, db):
+    branch = _branch(db, name="Valley Primary", code="PR100")
+    branch.branch_level = "Primary"
+    _class(db, branch, "Grade 6")
+    admin = _teacher(db, branch, "0700000291", is_admin=True)
+    db.session.commit()
+
+    assert schools_have_form_3_or_4([branch.id]) is False
+    client = app.test_client()
+    _login(client, admin.id)
+    page = client.get("/admin/student_dash")
+    assert page.status_code == 200
+    assert b"Leaving certificate" not in page.data
+    blocked = client.get("/admin/leaving-certificate", follow_redirects=True)
+    assert b"id=\"leavingCertificateForm\"" not in blocked.data
+    assert b"Form 3 or Form 4" in blocked.data
+
+
+def test_archived_form_4_keeps_the_leaving_certificate_button(app, db):
+    branch = _branch(db, name="Hill Primary", code="PR101")
+    branch.branch_level = "Primary"
+    _class(db, branch, "Grade 4")
+    old_form = _class(db, branch, "Form 4 · archived 8")
+    admin = _teacher(db, branch, "0700000292", is_admin=True)
+    db.session.commit()
+
+    assert schools_have_form_3_or_4([branch.id]) is True
+    assert old_form.grade_form.startswith("Form 4")
+    client = app.test_client()
+    _login(client, admin.id)
+    page = client.get("/admin/student_dash")
+    assert page.status_code == 200
+    assert b"Leaving certificate" in page.data
 
 
 def test_student_defaults_keep_register_values(db):

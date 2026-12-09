@@ -1,13 +1,13 @@
 {% extends "admin_dash_layout.html" %}
 {% from "_macros.html" import sidebar %}
 {% block side_nav %}
-{{ sidebar("Messages", current_user) }}
+{{ sidebar("Sms & Notifications", current_user) }}
 {% endblock %}
 {% block main_content %}
 <div class="msg-page">
   <a class="msg-back" href="{{ url_for('admin.messages', tab='inbox') }}">
     <i class="bi bi-arrow-left"></i>
-    Messages
+    Sms & Notifications
   </a>
   <article class="msg-detail">
     <h2>{{ item.message.title }}</h2>

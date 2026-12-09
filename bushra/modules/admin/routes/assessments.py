@@ -10,7 +10,12 @@ from ...admin.utils.exam_deadlines import (
     deadline_payload,
     set_deadline,
 )
-from ...admin.services.report import get_report_card_data
+from ...admin.services.grading import get_max_points_for_class
+from ...admin.services.report import (
+    MISSING_PERFORMANCE_LEVELS_CODE,
+    MISSING_PERFORMANCE_LEVELS_MESSAGE,
+    get_report_card_data,
+)
 from ...admin.services.assessment_services import (
     apply_exam_edits,
     branch_has_locked_exams,
@@ -550,6 +555,11 @@ def generate_reportcards_pdf():
         normalized_form = normalize_form_name(live_class_name(class_obj.grade_form))
         is_844 = normalized_form in ("Form 3", "Form 4", "IGCSE")
         include_ranking, opening_date = _cbe_report_print_options(data, is_844)
+        if not is_844 and get_max_points_for_class(class_id) is None:
+            return {
+                "error": MISSING_PERFORMANCE_LEVELS_MESSAGE,
+                "error_code": MISSING_PERFORMANCE_LEVELS_CODE,
+            }, 400
         if student_id:
             student_obj = Student.query.get(student_id)
             student_name = student_obj.fullname if student_obj else "learner"
@@ -597,6 +607,7 @@ def reportcards_pdf_status(job_id):
             "total": meta.get("total") or 0,
             "message": meta.get("message") or "",
             "error": meta.get("error"),
+            "error_code": meta.get("error_code"),
             "filename": meta.get("filename"),
         }
     )

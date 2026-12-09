@@ -16,6 +16,8 @@ from pathlib import Path
 from flask import current_app, render_template
 from PIL import Image, ImageOps
 
+from ....modals.branches_db import BranchClasses, db
+from .grades import format_grade_form, live_class_name
 from .pdf_render import render_html_to_pdf
 from .transfer_letter import student_grade_name
 
@@ -147,6 +149,29 @@ def is_leaving_certificate_eligible(student):
     """Only 8-4-4 Form 4 learners on the register."""
     grade = student_grade_name(student)
     return bool(re.search(r"\bform\s*4\b", grade, flags=re.I))
+
+
+def _is_form_3_or_4(name):
+    compact = format_grade_form(live_class_name(name)).replace(" ", "")
+    return compact in {"FORM3", "FORM4"}
+
+
+def schools_have_form_3_or_4(branch_ids=None):
+    """True when these schools have, or once had, a Form 3 or Form 4 class.
+
+    None means every school. An archived class still counts, because a
+    former Form 4 learner can still need a leaving certificate.
+    """
+    query = db.session.query(BranchClasses.grade_form)
+    if branch_ids is not None:
+        branch_ids = [int(value) for value in branch_ids]
+        if not branch_ids:
+            return False
+        query = query.filter(BranchClasses.branch_id.in_(branch_ids))
+    for (name,) in query.all():
+        if _is_form_3_or_4(name):
+            return True
+    return False
 
 
 def pick_headteacher_report(index=None):

@@ -381,6 +381,62 @@ document.getElementById("generate-pdf-btn").addEventListener("click", () => {
   window.__cbeReportOptionsModal?.show();
 });
 
+const MISSING_PERFORMANCE_LEVELS = "missing_performance_levels";
+
+function selectedResultsClassName() {
+  const gradeSelect = document.getElementById("results-grade");
+  const label = gradeSelect?.selectedOptions?.[0]?.textContent?.trim() || "";
+  if (!label || label.startsWith("--")) return "";
+  return label;
+}
+
+function showReportCardFailure(error) {
+  const modalEl = document.getElementById("reportCardFailureModal");
+  const title = document.getElementById("reportCardFailureTitle");
+  const problem = document.getElementById("reportCardFailureProblem");
+  const stepsWrap = document.getElementById("reportCardFailureSteps");
+  const fixButton = document.getElementById("reportCardFailureFix");
+  if (!modalEl || !title || !problem || typeof bootstrap === "undefined") {
+    alert(error?.message || "PDF generation failed.");
+    return;
+  }
+
+  const missingLevels = error?.code === MISSING_PERFORMANCE_LEVELS;
+  const className = selectedResultsClassName();
+  if (missingLevels) {
+    title.textContent = "Performance levels are not set";
+    problem.textContent = className
+      ? `Report cards for ${className} cannot be downloaded because CBE performance levels have not been set for that class.`
+      : "Report cards for this class cannot be downloaded because CBE performance levels have not been set.";
+  } else {
+    title.textContent = "Report cards were not generated";
+    problem.textContent =
+      error?.message || "The report cards could not be generated. Try the download again.";
+  }
+
+  stepsWrap?.classList.toggle("d-none", !missingLevels);
+  fixButton?.classList.toggle("d-none", !missingLevels);
+
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+}
+
+function openGradingRules() {
+  const modalEl = document.getElementById("reportCardFailureModal");
+  const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+  modal?.hide();
+
+  const gradingTab = document.getElementById("grading-tab");
+  if (gradingTab && typeof bootstrap !== "undefined") {
+    bootstrap.Tab.getOrCreateInstance(gradingTab).show();
+  }
+  window.setTimeout(() => {
+    document.getElementById("grading-system")?.focus();
+  }, 200);
+}
+
+document.getElementById("reportCardFailureFix")?.addEventListener("click", openGradingRules);
+
 function generatePDF(branchId, classId, examId, stream, printOptions = {}) {
   blockUI(
     "Generating report cards",
@@ -388,6 +444,7 @@ function generatePDF(branchId, classId, examId, stream, printOptions = {}) {
     { progress: true },
   );
 
+  let downloadError = null;
   downloadReportCardPdf(
     {
       branch_id: branchId,
@@ -404,9 +461,10 @@ function generatePDF(branchId, classId, examId, stream, printOptions = {}) {
   )
     .catch((err) => {
       console.error(err);
-      alert(err.message || "PDF generation failed.");
+      downloadError = err;
     })
     .finally(() => {
       unblockUI();
+      if (downloadError) showReportCardFailure(downloadError);
     });
 }

@@ -4,6 +4,37 @@
       <img src="{{ url_for('static', filename='logos/shuleka_logo_lg.png') }}" alt="" />
       <span>Shuleka <span class="parent-brand-tech">Tech</span></span>
     </a>
-    <a class="parent-logout" href="{{ url_for('auth.logout') }}">Log out</a>
+    <div class="parent-bar-actions">
+      {% if current_user.is_authenticated and current_user.is_parent %}
+      <a class="parent-notices-link{% if parent_notice_unread %} has-unread{% endif %}" href="{{ url_for('auth.parent_notices') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.1-1.5h-4.2A2.2 2.2 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 1 0-4 0v.8A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7L19 16Z"/>
+        </svg>
+        <span>Notifications</span>
+        {% if parent_notice_unread %}
+        <span class="parent-notice-count">{{ parent_notice_unread }}</span>
+        {% endif %}
+      </a>
+      {% endif %}
+      <a class="parent-logout" href="{{ url_for('auth.logout') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v-2H6V6h4V4Zm5.2 3.2-1.4 1.4L16.2 11H9v2h7.2l-2.4 2.4 1.4 1.4L20.8 12l-5.6-4.8Z"/>
+        </svg>
+        <span>Log out</span>
+      </a>
+    </div>
   </div>
 </header>
+{% if parent_notice_unread and request.endpoint != 'auth.parent_notices' %}
+<div class="parent-notice-alert-wrap">
+  <a class="parent-notice-alert" href="{{ url_for('auth.parent_notices') }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9A1.5 1.5 0 0 1 18.5 16H8.2L4.8 19.2A.8.8 0 0 1 3.5 18.6V5.5Z"/>
+    </svg>
+    <span>
+      <strong>{{ parent_notice_unread }} unopened notification{{ 's' if parent_notice_unread != 1 else '' }}</strong>
+    </span>
+    <span class="parent-notice-alert-go">Open</span>
+  </a>
+</div>
+{% endif %}

@@ -75,6 +75,18 @@ def create_app(config_object=None):
         return {"unread_message_count": unread_count(current_user)}
 
     @app.context_processor
+    def inject_parent_notice_unread():
+        from .modules.admin.services.parent_notices import unread_count as parent_unread
+
+        if not has_request_context() or not getattr(
+            current_user, "is_authenticated", False
+        ):
+            return {"parent_notice_unread": 0}
+        if not getattr(current_user, "is_parent", False):
+            return {"parent_notice_unread": 0}
+        return {"parent_notice_unread": parent_unread(current_user)}
+
+    @app.context_processor
     def inject_branch_data():
         from .modules.admin.utils.branch_utils import user_can_select_branch
 

@@ -173,7 +173,7 @@ def test_parent_login_opens_only_their_child(app, db, client):
         follow_redirects=True,
     )
     assert logged_in.status_code == 200
-    assert b"Asha" in logged_in.data
+    assert b"ASHA" in logged_in.data
     assert b"Other Child" not in logged_in.data
     assert b"No exam has been published" in logged_in.data
 

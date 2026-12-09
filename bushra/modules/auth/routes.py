@@ -15,6 +15,10 @@ from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash
 
 from ...modals.staff_db import Teacher
+from ..admin.services.parent_notices import (
+    inbox_page as parent_notice_inbox,
+    open_notice,
+)
 from ..admin.services.parents import (
     child_for,
     children_for,
@@ -26,7 +30,7 @@ from ..admin.services.parents import (
     subjects_needing_attention,
 )
 from ..admin.services.grading_844 import normalize_form_name
-from ..admin.services.report import NoExamMarks
+from ..admin.services.report import MissingPerformanceLevels, NoExamMarks
 from ..admin.services.report_pdf import pdf_http_headers, render_class_report_pdf
 from ..admin.services.roll_call import student_attendance
 from .forms import LoginForm, ParentLoginForm
@@ -145,6 +149,43 @@ def parent_child(student_id):
     )
 
 
+@auth_bp.route("/parent/notices")
+@_parent_required
+def parent_notices():
+    page = request.args.get("page", 1, type=int) or 1
+    if page < 1:
+        page = 1
+    listing = parent_notice_inbox(current_user, page)
+    if listing is None:
+        flash("Notifications could not be loaded yet.", "warning")
+        return redirect(url_for("auth.parent_home"))
+    if listing.pages and page > listing.pages:
+        return redirect(url_for("auth.parent_notices", page=listing.pages))
+    learners = children_for(current_user)
+    return render_template(
+        "parent_notices.html",
+        listing=listing,
+        learners=learners,
+        school=portal_school(learners),
+    )
+
+
+@auth_bp.route("/parent/notices/<int:recipient_id>")
+@_parent_required
+def parent_notice(recipient_id):
+    item = open_notice(current_user, recipient_id)
+    if item is None:
+        flash("That notification is not in your portal.", "warning")
+        return redirect(url_for("auth.parent_notices"))
+    learners = children_for(current_user)
+    return render_template(
+        "parent_notice.html",
+        item=item,
+        learners=learners,
+        school=portal_school(learners),
+    )
+
+
 def _shows_cbe_projects(student):
     """Form 3 and Form 4 are 8-4-4 and do not have CBE projects."""
     class_info = getattr(student, "class_info", None)
@@ -237,6 +278,12 @@ def parent_report_pdf(student_id):
         )
     except NoExamMarks:
         flash("This report card is not ready yet.", "warning")
+        return redirect(url_for("auth.parent_child", student_id=student.id))
+    except MissingPerformanceLevels:
+        flash(
+            "This report card is not ready yet. The school has not set performance levels for this class.",
+            "warning",
+        )
         return redirect(url_for("auth.parent_child", student_id=student.id))
     except Exception:
         current_app.logger.exception("Parent report card could not be generated")

@@ -14,7 +14,7 @@
 />
 <link
   rel="stylesheet"
-  href="{{ url_for('admin.static', filename='messages.css', v=24) }}"
+  href="{{ url_for('admin.static', filename='messages.css', v=25) }}"
 />
 <script>
   window.BUSHRA_LOCKED_BRANCH_ID = {{ locked_branch_id | tojson }};
@@ -103,8 +103,8 @@
         <a
           class="msg-bell{% if unread_message_count %} has-unread{% endif %}"
           href="{{ url_for('admin.messages', tab='inbox') }}"
-          aria-label="Messages{% if unread_message_count %} ({{ unread_message_count }} unread){% endif %}"
-          title="{% if unread_message_count %}{{ unread_message_count }} unopened message{{ 's' if unread_message_count != 1 else '' }}{% else %}Messages{% endif %}"
+          aria-label="Sms & Notifications{% if unread_message_count %} ({{ unread_message_count }} unread){% endif %}"
+          title="{% if unread_message_count %}{{ unread_message_count }} unopened message{{ 's' if unread_message_count != 1 else '' }}{% else %}Sms & Notifications{% endif %}"
         >
           <i class="bi bi-bell"></i>
           {% if unread_message_count %}

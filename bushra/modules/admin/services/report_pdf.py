@@ -12,7 +12,8 @@ from ....modals.students_db import Student
 from .grades import live_class_name
 from .grading_844 import generate_class_reports, normalize_form_name
 from .pdf_render import render_html_chunks_to_pdf, render_html_to_pdf
-from .report import NoExamMarks, get_report_card_data
+from .grading import get_max_points_for_class
+from .report import MissingPerformanceLevels, NoExamMarks, get_report_card_data
 
 CHUNK_SIZE = 4
 
@@ -73,6 +74,8 @@ def build_report_bundle(branch_id, class_id, exam_id, stream=None, student_id=No
             )
         template = "academics/report_card_844.html"
     else:
+        if get_max_points_for_class(class_id) is None:
+            raise MissingPerformanceLevels()
         report_data = get_report_card_data(
             branch_id=branch_id,
             class_id=class_id,

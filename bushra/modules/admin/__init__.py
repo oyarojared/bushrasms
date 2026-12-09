@@ -39,4 +39,4 @@ def keep_parents_on_their_portal():
 from . import utils
 from .routes import (admin, api, branches, excel_files,
                      school_staff, students, subjects, assessments, my_class,
-                     messages, promotion, roll_call)
+                     messages, parent_notices, promotion, roll_call)

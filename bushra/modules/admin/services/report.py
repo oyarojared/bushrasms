@@ -354,6 +354,24 @@ class NoExamMarks(ValueError):
     """No report card: the learner, or everyone in the selection, has no mark."""
 
 
+MISSING_PERFORMANCE_LEVELS_CODE = "missing_performance_levels"
+MISSING_PERFORMANCE_LEVELS_MESSAGE = (
+    "This class has no CBE performance levels, so the report cards cannot be built. "
+    "Open Grading & Rules, choose Competency-Based Education (CBE), add the score "
+    "ranges with their performance levels and points, assign them to this class, and save. "
+    "Then download the report cards again."
+)
+
+
+class MissingPerformanceLevels(ValueError):
+    """CBE report cards need performance levels for the class."""
+
+    code = MISSING_PERFORMANCE_LEVELS_CODE
+
+    def __init__(self, message=None):
+        super().__init__(message or MISSING_PERFORMANCE_LEVELS_MESSAGE)
+
+
 def student_ids_who_sat_exam(branch_id, class_id, exam_id):
     rows = (
         db.session.query(StudentExamMark.student_id)

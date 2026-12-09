@@ -1,0 +1,128 @@
+<style>
+  .report-failure-dialog {
+    max-width: 460px;
+  }
+
+  .report-failure-modal {
+    border: 1px solid #edf0f2;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  .report-failure-header {
+    padding: 1rem 1.1rem 0.7rem;
+    border-bottom: 0;
+    background: #ff7979;
+  }
+
+  .report-failure-header .modal-title,
+  .report-failure-header .modal-title i {
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .report-failure-body {
+    padding: 0.95rem 1.15rem 0.35rem;
+  }
+
+  .report-failure-problem {
+    margin: 0 0 0.85rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #1f2937;
+  }
+
+  .report-failure-how {
+    margin: 0 0 0.4rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #374151;
+  }
+
+  .report-failure-steps {
+    margin: 0 0 0.35rem;
+    padding-left: 1.15rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #4b5563;
+  }
+
+  .report-failure-steps li + li {
+    margin-top: 0.28rem;
+  }
+
+  .report-failure-footer {
+    padding: 0.35rem 1.1rem 1rem;
+    border-top: 0;
+    gap: 0.5rem;
+  }
+
+  .report-failure-fix {
+    border: 1px solid #ff7979;
+    border-radius: 8px;
+    background: #ff7979;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .report-failure-fix:hover,
+  .report-failure-fix:focus {
+    background: #f56868;
+    border-color: #f56868;
+    color: #fff;
+  }
+</style>
+
+<div
+  class="modal fade"
+  id="reportCardFailureModal"
+  tabindex="-1"
+  aria-labelledby="reportCardFailureHeading"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered report-failure-dialog">
+    <div class="modal-content report-failure-modal">
+      <div class="modal-header report-failure-header">
+        <h6 class="modal-title" id="reportCardFailureHeading">
+          <i class="bi bi-exclamation-circle me-2"></i><span id="reportCardFailureTitle">Report cards were not generated</span>
+        </h6>
+        <button
+          type="button"
+          class="btn-close btn-close-white"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+
+      <div class="modal-body report-failure-body">
+        <p id="reportCardFailureProblem" class="report-failure-problem"></p>
+        <div id="reportCardFailureSteps">
+          <p class="report-failure-how">How to fix this</p>
+          <ol class="report-failure-steps">
+            <li>Open Grading &amp; Rules.</li>
+            <li>Choose Competency-Based Education (CBE).</li>
+            <li>Add each score range with its performance level and points.</li>
+            <li>Assign the scheme to this class and save.</li>
+            <li>Return to Results &amp; Reports and download the report cards again.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="modal-footer report-failure-footer">
+        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">
+          Close
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm report-failure-fix"
+          id="reportCardFailureFix"
+        >
+          <i class="bi bi-award me-1"></i>Open Grading &amp; Rules
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

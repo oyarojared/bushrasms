@@ -1,3 +1,9 @@
+function reportCardError(message, code) {
+  const error = new Error(message || "Failed to generate PDF");
+  error.code = code || "";
+  return error;
+}
+
 function filenameFromPdfResponse(response, fallback = "report.pdf") {
   const contentDisposition = response.headers.get("Content-Disposition");
   if (!contentDisposition) return fallback;
@@ -39,7 +45,7 @@ function pollReportCardJob(jobId, onProgress) {
         .then(async (response) => {
           const body = await response.json().catch(() => ({}));
           if (!response.ok) {
-            throw new Error(body.error || "Failed to generate PDF");
+            throw reportCardError(body.error, body.error_code);
           }
           const total = Number(body.total) || 0;
           const done = Number(body.done) || 0;
@@ -72,7 +78,7 @@ function pollReportCardJob(jobId, onProgress) {
             });
           }
           if (body.status === "error") {
-            throw new Error(body.error || "Failed to generate PDF");
+            throw reportCardError(body.error, body.error_code);
           }
           window.setTimeout(tick, body.status === "running" ? 400 : 1000);
           return null;
@@ -114,14 +120,14 @@ function downloadReportCardPdf(payload, options = {}) {
       try {
         body = await response.json();
       } catch (error) {
-        throw new Error(
+        throw reportCardError(
           response.status === 504 || response.status === 502
             ? "The server timed out. Please try again."
             : "Failed to generate PDF",
         );
       }
       if (!response.ok || !body.job_id) {
-        throw new Error(body.error || "Failed to generate PDF");
+        throw reportCardError(body.error, body.error_code);
       }
       return pollReportCardJob(body.job_id, onProgress);
     })
