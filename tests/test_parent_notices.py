@@ -137,6 +137,65 @@ def test_class_and_learner_notices_stay_in_that_group(app, db):
     assert [row.parent.phone for row in one.recipients] == ["254722222222"]
 
 
+def test_a_stored_parent_phone_is_linked_when_the_notice_is_sent(app, db):
+    branch, grade4, _grade5 = _school(db, name="Lakeside", code="PN005")
+    admin = _teacher(db, branch, "0711000005", "Admin Five", "admin05", is_admin=True)
+    db.session.add(
+        Student(
+            fullname="Asha",
+            gender="Female",
+            admission_number=41,
+            branch_id=branch.id,
+            class_id=grade4.id,
+            stream="A",
+            parent_fullname="Amina Otieno",
+            parent_phone="0712345678",
+        )
+    )
+    db.session.commit()
+    assert Parent.query.count() == 0
+
+    notice = send_notice(
+        admin,
+        branch_id=branch.id,
+        audience="class",
+        class_value=f"{grade4.id}|A",
+        title="Meeting",
+        body="Come at 4.",
+    )
+    assert [row.parent.phone for row in notice.recipients] == ["254712345678"]
+
+
+def test_a_short_parent_phone_does_not_count_as_a_portal_account(app, db):
+    branch, grade4, _grade5 = _school(db, name="Ridge", code="PN006")
+    admin = _teacher(db, branch, "0711000006", "Admin Six", "admin06", is_admin=True)
+    db.session.add(
+        Student(
+            fullname="Asha",
+            gender="Female",
+            admission_number=51,
+            branch_id=branch.id,
+            class_id=grade4.id,
+            stream="A",
+            parent_fullname="Amina Otieno",
+            parent_phone="07",
+        )
+    )
+    db.session.commit()
+    try:
+        send_notice(
+            admin,
+            branch_id=branch.id,
+            audience="school",
+            title="Meeting",
+            body="Come at 4.",
+        )
+    except MessageError as error:
+        assert "full mobile number" in str(error)
+    else:
+        raise AssertionError("A short parent phone was treated as a portal account.")
+
+
 def test_a_teacher_cannot_send_a_parent_notice(app, db):
     branch, grade4, _grade5 = _school(db, name="Riverside", code="PN003")
     teacher = _teacher(db, branch, "0711000003", "Teacher", "teacher1", is_admin=False)

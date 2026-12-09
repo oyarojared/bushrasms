@@ -12,6 +12,7 @@ from ....modals.branches_db import BranchClasses
 from ....modals.parent_notices_db import ParentNotice, ParentNoticeRecipient
 from ....modals.parents_db import ParentChild
 from ....modals.students_db import Student
+from .parents import canonical_parent_phone, sync_parent_for_student
 from .staff_messages import MessageError, can_send_messages, class_choices, resolve_branch_id
 
 
@@ -159,7 +160,7 @@ def delete_sent_notice(user, notice_id):
 
 
 def learner_choices(user, branch_id, class_value):
-    """Learners in one class who already have a parent portal account."""
+    """Learners in one class who have a parent phone or a portal account."""
     if not branch_id or not class_value:
         return []
     try:
@@ -168,11 +169,20 @@ def learner_choices(user, branch_id, class_value):
         return []
     if not _class_is_allowed(user, branch_id, class_id, stream):
         return []
-    students = _linked_students(branch_id).filter(Student.class_id == class_id)
-    students = _stream_filter(students, stream)
+    students = _enrolled_students(branch_id).filter(Student.class_id == class_id)
+    students = _stream_filter(students, stream).order_by(Student.fullname.asc()).all()
+    if not students:
+        return []
+    linked_ids = {
+        row.student_id
+        for row in ParentChild.query.filter(
+            ParentChild.student_id.in_([student.id for student in students])
+        ).all()
+    }
     return [
         {"id": student.id, "name": student.fullname}
-        for student in students.order_by(Student.fullname.asc()).all()
+        for student in students
+        if student.id in linked_ids or str(student.parent_phone or "").strip()
     ]
 
 
@@ -208,10 +218,6 @@ def send_notice(
         class_value=class_value,
         student_id=student_id,
     )
-    if not parents:
-        raise MessageError(
-            "No parent portal account is linked to that group. Add the parent phone on the learner first."
-        )
 
     notice = ParentNotice(
         sender_id=user.id,
@@ -239,17 +245,17 @@ def send_notice(
 def _recipients_for(user, branch_id, audience, class_value=None, student_id=None):
     audience = (audience or "").strip()
     if audience == "school":
-        students = _linked_students(branch_id).order_by(Student.fullname.asc()).all()
+        students = _enrolled_students(branch_id).order_by(Student.fullname.asc()).all()
         school = students[0].branch.branch_name if students and students[0].branch else _branch_name(branch_id)
-        return _parents_for(students), f"All parents at {school}"
+        return _parents_in_group(students), f"All parents at {school}"
 
     if audience == "class":
         class_id, stream = _parse_class_value(class_value)
         if not _class_is_allowed(user, branch_id, class_id, stream):
             raise MessageError("Choose a class in this school.")
-        students = _linked_students(branch_id).filter(Student.class_id == class_id)
+        students = _enrolled_students(branch_id).filter(Student.class_id == class_id)
         students = _stream_filter(students, stream).all()
-        return _parents_for(students), f"Parents of {_class_label(class_id, stream)}"
+        return _parents_in_group(students), f"Parents of {_class_label(class_id, stream)}"
 
     if audience == "learner":
         class_id, stream = _parse_class_value(class_value)
@@ -260,14 +266,13 @@ def _recipients_for(user, branch_id, audience, class_value=None, student_id=None
         except (TypeError, ValueError):
             raise MessageError("Choose a learner.")
         student = (
-            _linked_students(branch_id)
+            _enrolled_students(branch_id)
             .filter(Student.id == chosen_id, Student.class_id == class_id)
         )
         student = _stream_filter(student, stream).first()
         if student is None:
             raise MessageError("Choose a learner in that class.")
-        parents = _parents_for([student])
-        return parents, f"{student.fullname}'s parent"
+        return _parents_in_group([student]), f"{student.fullname}'s parent"
 
     raise MessageError("Choose who should receive this notice.")
 
@@ -279,16 +284,38 @@ def _branch_name(branch_id):
     return branch.branch_name if branch is not None else "this school"
 
 
-def _linked_students(branch_id):
-    return (
-        Student.query.join(ParentChild, ParentChild.student_id == Student.id)
-        .filter(
-            Student.branch_id == branch_id,
-            or_(
-                Student.enrollment_status.is_(None),
-                Student.enrollment_status != "completed",
-            ),
+def _enrolled_students(branch_id):
+    return Student.query.filter(
+        Student.branch_id == branch_id,
+        or_(
+            Student.enrollment_status.is_(None),
+            Student.enrollment_status != "completed",
+        ),
+    )
+
+
+def _attach_missing_portal_accounts(students):
+    """Turn parent phones already stored on these learners into portal logins."""
+    changed = False
+    for student in students:
+        if canonical_parent_phone(student.parent_phone):
+            sync_parent_for_student(student)
+            changed = True
+    if changed:
+        db.session.flush()
+
+
+def _parents_in_group(students):
+    _attach_missing_portal_accounts(students)
+    parents = _parents_for(students)
+    if parents:
+        return parents
+    if any(str(student.parent_phone or "").strip() for student in students):
+        raise MessageError(
+            "Parent numbers are saved on those learners, but none is a full mobile number such as 0712345678, so no parent sign-in exists."
         )
+    raise MessageError(
+        "No parent portal account is linked to that group. Add the parent phone on the learner first."
     )
 
 
