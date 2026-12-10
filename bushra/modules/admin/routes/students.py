@@ -26,7 +26,7 @@ from ..utils import (load_branch_choices, preprocess_image,
 from ..utils.route_protect import admin_required
 from flask_login import login_required 
 
-from ..services.parents import sync_parent_for_student
+from ..services.parents import release_parent_account, sync_parent_for_student
 
 
 def _flash_parent_account(status):
@@ -862,6 +862,7 @@ def delete_student(student_id):
         if not student:
             return _deny_student_access()
 
+        release_parent_account(student)
         db.session.delete(student)
         db.session.commit()
         flash(f"Student {student.fullname} deleted successfully.", "success")

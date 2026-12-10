@@ -34,12 +34,37 @@ def display_phone(phone):
     return canonical
 
 
+def retire_unlinked_parent(parent_id):
+    """A phone with no learner left is not a sign-in."""
+    if not parent_id:
+        return
+    if ParentChild.query.filter_by(parent_id=parent_id).first() is not None:
+        return
+    parent = db.session.get(Parent, parent_id)
+    if parent is None:
+        return
+    db.session.expire(parent)
+    db.session.delete(parent)
+
+
+def release_parent_account(student):
+    """Drop this learner's portal link, and the sign-in if nobody else uses it."""
+    link = ParentChild.query.filter_by(student_id=student.id).first()
+    if link is None:
+        return
+    parent_id = link.parent_id
+    db.session.delete(link)
+    db.session.flush()
+    retire_unlinked_parent(parent_id)
+
+
 def sync_parent_for_student(student):
     """
     Create or move this learner's parent account to match parent_phone.
 
-    A blank or unusable number removes the link and does not create an account.
-    An existing account keeps its PIN.
+    A blank or unusable number removes the link. The old number can no
+    longer sign in once no learner still uses it. An account that still
+    has a learner keeps its PIN.
     """
     raw = str(student.parent_phone or "").strip()
     phone = canonical_parent_phone(raw)
@@ -47,12 +72,12 @@ def sync_parent_for_student(student):
 
     if raw and phone is None:
         if link:
-            db.session.delete(link)
+            release_parent_account(student)
         return "invalid"
 
     if not phone:
         if link:
-            db.session.delete(link)
+            release_parent_account(student)
             return "removed"
         return "skipped"
 
@@ -71,12 +96,17 @@ def sync_parent_for_student(student):
         if name:
             parent.fullname = name
 
+    previous_parent_id = None
     if link and link.parent_id != parent.id:
+        previous_parent_id = link.parent_id
         db.session.delete(link)
         db.session.flush()
         link = None
     if link is None:
         db.session.add(ParentChild(parent_id=parent.id, student_id=student.id))
+        if previous_parent_id:
+            db.session.flush()
+            retire_unlinked_parent(previous_parent_id)
         return "created" if created else "linked"
     return "updated"
 
@@ -88,7 +118,11 @@ def ensure_parent_for_phone(phone):
         return None
     parent = Parent.query.filter_by(phone=canonical).first()
     if parent:
-        return parent
+        if ParentChild.query.filter_by(parent_id=parent.id).first() is not None:
+            return parent
+        retire_unlinked_parent(parent.id)
+        db.session.commit()
+        return None
 
     students = Student.query.filter(Student.parent_phone.isnot(None)).all()
     matched = [

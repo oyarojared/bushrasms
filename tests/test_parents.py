@@ -127,7 +127,7 @@ def test_existing_pin_is_kept_and_blank_phone_unlinks(app, db):
     student.parent_phone = ""
     assert sync_parent_for_student(student) == "removed"
     db.session.commit()
-    assert Parent.query.count() == 1
+    assert Parent.query.count() == 0
     assert ParentChild.query.count() == 0
 
 
@@ -143,7 +143,7 @@ def test_unusable_phone_does_not_create_an_account(app, db):
     waiting = _learner(db, branch, school_class, "Baraka", 2, "07")
     assert sync_parent_for_student(waiting) == "invalid"
     db.session.commit()
-    assert Parent.query.filter_by(phone="254712345678").count() == 1
+    assert Parent.query.filter_by(phone="254712345678").count() == 0
     assert ensure_parent_for_phone("07") is None
 
 
@@ -189,6 +189,80 @@ def test_parent_login_opens_only_their_child(app, db, client):
         follow_redirects=True,
     )
     assert b"not open for parents yet" in report.data
+
+
+def test_a_removed_number_cannot_sign_in(app, db, client):
+    branch, school_class = _school(db, code="PR441")
+    student = _learner(db, branch, school_class, "Asha", 1, "0712345678")
+    sync_parent_for_student(student)
+    db.session.commit()
+    client.post("/auth/parent-login", data={"phone": "0712345678", "pin": "5678"})
+
+    student.parent_phone = ""
+    assert sync_parent_for_student(student) == "removed"
+    db.session.commit()
+
+    page = client.get("/auth/parent", follow_redirects=True)
+    assert b"Parent Login" in page.data
+    assert b"No learner is linked" not in page.data
+
+    again = client.post(
+        "/auth/parent-login",
+        data={"phone": "0712345678", "pin": "5678"},
+        follow_redirects=True,
+    )
+    assert b"not right" in again.data
+    assert b"ASHA" not in again.data
+
+
+def test_a_replaced_number_retires_the_previous_one(app, db, client):
+    branch, school_class = _school(db, code="PR442")
+    student = _learner(db, branch, school_class, "Asha", 1, "0712345678")
+    sync_parent_for_student(student)
+    db.session.commit()
+
+    student.parent_phone = "0799000111"
+    assert sync_parent_for_student(student) == "created"
+    db.session.commit()
+    assert Parent.query.filter_by(phone="254712345678").count() == 0
+    assert Parent.query.filter_by(phone="254799000111").count() == 1
+
+    old = client.post(
+        "/auth/parent-login",
+        data={"phone": "0712345678", "pin": "5678"},
+        follow_redirects=True,
+    )
+    assert b"not right" in old.data
+
+    new = client.post(
+        "/auth/parent-login",
+        data={"phone": "0799000111", "pin": "0111"},
+        follow_redirects=True,
+    )
+    assert b"ASHA" in new.data
+
+
+def test_a_shared_number_stays_valid_for_the_other_child(app, db, client):
+    branch, school_class = _school(db, code="PR443")
+    older = _learner(db, branch, school_class, "Asha", 1, "0712345678")
+    younger = _learner(db, branch, school_class, "Baraka", 2, "0712345678")
+    sync_parent_for_student(older)
+    sync_parent_for_student(younger)
+    db.session.commit()
+
+    older.parent_phone = ""
+    assert sync_parent_for_student(older) == "removed"
+    db.session.commit()
+    assert Parent.query.count() == 1
+    assert ParentChild.query.count() == 1
+
+    page = client.post(
+        "/auth/parent-login",
+        data={"phone": "0712345678", "pin": "5678"},
+        follow_redirects=True,
+    )
+    assert b"BARAKA" in page.data
+    assert b"ASHA" not in page.data
 
 
 def test_parent_downloads_only_a_published_report_card(app, db, client, monkeypatch):

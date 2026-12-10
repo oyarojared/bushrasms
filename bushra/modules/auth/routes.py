@@ -14,6 +14,8 @@ from flask import (
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash
 
+from ...modals import db
+
 from ...modals.staff_db import Teacher
 from ..admin.services.parent_notices import (
     inbox_page as parent_notice_inbox,
@@ -28,6 +30,7 @@ from ..admin.services.parents import (
     subject_chart,
     include_missed_learning_areas,
     subjects_needing_attention,
+    retire_unlinked_parent,
 )
 from ..admin.services.grading_844 import normalize_form_name
 from ..admin.services.report import MissingPerformanceLevels, NoExamMarks
@@ -51,6 +54,16 @@ def _parent_required(view):
             current_user, "is_parent", False
         ):
             return redirect(url_for("auth.parent_login", next=request.path))
+        if not children_for(current_user):
+            parent_id = current_user.id
+            logout_user()
+            retire_unlinked_parent(parent_id)
+            db.session.commit()
+            flash(
+                "This number is no longer on a learner, so it cannot sign in.",
+                "danger",
+            )
+            return redirect(url_for("auth.parent_login"))
         return view(*args, **kwargs)
 
     return wrapped
