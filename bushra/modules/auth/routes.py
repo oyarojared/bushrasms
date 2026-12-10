@@ -32,6 +32,12 @@ from ..admin.services.parents import (
     subjects_needing_attention,
     retire_unlinked_parent,
 )
+from ..admin.services.project_evidence import (
+    parent_can_view,
+    photo_for_token,
+    photo_response,
+    projects_for_student,
+)
 from ..admin.services.grading_844 import normalize_form_name
 from ..admin.services.report import MissingPerformanceLevels, NoExamMarks
 from ..admin.services.report_pdf import pdf_http_headers, render_class_report_pdf
@@ -150,6 +156,7 @@ def parent_child(student_id):
         flash("Results could not be loaded yet.", "warning")
     learners = children_for(current_user)
     attendance = student_attendance(student.id)
+    show = _shows_cbe_projects(student)
     return render_template(
         "parent_child.html",
         student=student,
@@ -157,9 +164,19 @@ def parent_child(student_id):
         school=portal_school(learners, student),
         history=history,
         attendance=attendance,
-        show_cbe_projects=_shows_cbe_projects(student),
+        show_cbe_projects=show,
+        projects=projects_for_student(student) if show else [],
         passport=_passport_name(student),
     )
+
+
+@auth_bp.route("/parent/project-photos/<token>")
+@_parent_required
+def parent_project_photo(token):
+    photo = photo_for_token(token)
+    if photo is None or not parent_can_view(current_user, photo):
+        abort(404)
+    return photo_response(token, thumb=request.args.get("thumb") == "1")
 
 
 @auth_bp.route("/parent/notices")

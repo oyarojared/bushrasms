@@ -119,16 +119,72 @@
       {% if show_cbe_projects %}
       <section class="parent-panel" id="projects">
         <div class="parent-panel-head">
-          <h2>Project photos</h2>
-          <p>CBE projects this learner has done.</p>
+          <h2>CBE Learning Portfolio</h2>
+          <p class="parent-portfolio-lead">Projects this learner has worked on.</p>
         </div>
+        {% if projects %}
+        {% for project in projects %}
+        <article class="parent-project">
+          <div class="parent-project-photos{% if project.photos|length == 1 %} is-single{% endif %}">
+            {% for photo in project.photos %}
+            {% if loop.index <= 3 %}
+            <a href="{{ url_for('auth.parent_project_photo', token=photo.token) }}">
+              <img src="{{ url_for('auth.parent_project_photo', token=photo.token, thumb=1) }}" alt="{{ project.details }}" />
+            </a>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% if project.photos|length > 3 %}
+          <details class="parent-project-more">
+            <summary>
+              View more
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="parent-project-photos">
+              {% for photo in project.photos %}
+              {% if loop.index > 3 %}
+              <a href="{{ url_for('auth.parent_project_photo', token=photo.token) }}">
+                <img src="{{ url_for('auth.parent_project_photo', token=photo.token, thumb=1) }}" alt="{{ project.details }}" />
+              </a>
+              {% endif %}
+              {% endfor %}
+            </div>
+          </details>
+          {% endif %}
+          <div class="parent-project-copy">
+            <p class="parent-project-kicker">
+              <span>{{ project.learning_area }}</span>
+              <span>Term {{ project.term }}, {{ project.year }}</span>
+            </p>
+            <h3>{{ project.details }}</h3>
+            {% if project.whole_class %}
+            <p class="parent-project-note">This picture may include other learners in the class.</p>
+            {% elif project.shared %}
+            <p class="parent-project-note">This picture may include other learners.</p>
+            {% endif %}
+            <dl class="parent-project-notes">
+              <div>
+                <dt>Competencies Tested</dt>
+                <dd>{{ project.competencies }}</dd>
+              </div>
+              <div>
+                <dt>Teacher's comment</dt>
+                <dd>{{ project.comment }}</dd>
+              </div>
+            </dl>
+            {% if project.teacher %}<p class="parent-project-teacher">Subject Teacher: {{ project.teacher }}</p>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+        {% else %}
         <div class="parent-gallery">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M5 4.5A2.5 2.5 0 0 0 2.5 7v10A2.5 2.5 0 0 0 5 19.5h14a2.5 2.5 0 0 0 2.5-2.5V7A2.5 2.5 0 0 0 19 4.5H5zm1.2 2.2a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM5.2 16.2l3.3-3.6 2.1 2.2 3.2-3.8 4.9 5.2H5.2z"/>
           </svg>
-          <p>No project photos yet.</p>
-          <small>When the school adds them, they will show in this space.</small>
+          <p>Nothing in the portfolio yet.</p>
+          <small>When the school adds a project, it will show in this space.</small>
         </div>
+        {% endif %}
       </section>
       {% endif %}
     </main>

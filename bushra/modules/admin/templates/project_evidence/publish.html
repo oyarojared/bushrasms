@@ -1,0 +1,267 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import render_flash_messages, sidebar %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='project_evidence.css', v=23) }}" />
+{% endblock %}
+
+{% block side_nav %}
+{{ sidebar("CBE Projects", current_user) }}
+{% endblock %}
+
+{% block main_content %}
+{{ render_flash_messages() }}
+<div class="pe-page">
+  <div class="app-page-title">
+    <div class="app-page-title-icon"><i class="bi bi-images"></i></div>
+    <div class="app-page-title-content">
+      <h6 class="app-page-title-heading">CBE Project Evidence</h6>
+      <span class="app-page-title-subtitle">Publish project photos for one learner, or for every learner when a picture shows the class.</span>
+    </div>
+  </div>
+
+  <div class="pe-toolbar">
+    {% if can_review %}
+    <a class="pe-pill" href="{{ url_for('admin.project_evidence_review') }}"><i class="bi bi-shield-check"></i> Review uploads</a>
+    {% endif %}
+  </div>
+
+  {% if schools|length > 1 or slots %}
+  <section class="pe-card pe-picker">
+    {% if schools|length > 1 %}
+    <div class="pe-field pe-grade">
+      <label for="branch">School</label>
+      <div class="pe-input">
+        <i class="bi bi-house-door" aria-hidden="true"></i>
+        <select id="branch" class="form-select" onchange="if (this.value) window.location = this.value">
+          {% if not selected_school %}<option value="">Select a school</option>{% endif %}
+          {% for school in schools %}
+          <option value="{{ url_for('admin.project_evidence', branch=school.id) }}" {% if selected_school and selected_school.id == school.id %}selected{% endif %}>{{ school.branch_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    {% endif %}
+    {% if schools|length > 1 and not selected_school %}
+    <p class="pe-hint">Select a school, then choose a grade.</p>
+    {% elif slots %}
+  <div class="pe-field pe-grade">
+    <label for="grade">Select grade to build a CBE Learning portfolio</label>
+    <div class="pe-input">
+      <i class="bi bi-mortarboard" aria-hidden="true"></i>
+      <select id="grade" class="form-select" onchange="if (this.value) window.location = this.value">
+        {% if not slot %}<option value="">Select a grade</option>{% endif %}
+        {% for item in slots %}
+        {% if selected_school %}
+        <option value="{{ url_for('admin.project_evidence', class_id=item.class_id, stream=item.stream, branch=selected_school.id) }}" {% if slot and slot.class_id == item.class_id and slot.stream == item.stream %}selected{% endif %}>{{ item.label }}</option>
+        {% else %}
+        <option value="{{ url_for('admin.project_evidence', class_id=item.class_id, stream=item.stream) }}" {% if slot and slot.class_id == item.class_id and slot.stream == item.stream %}selected{% endif %}>{{ item.label }}</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if schools|length > 1 and not selected_school %}
+  {% elif not slots %}
+  <section class="pe-card">
+    <p>No CBE class is assigned to you yet. Form 3 and Form 4 are not included.</p>
+  </section>
+  {% elif slot %}
+  <section class="pe-card">
+    {% if not slot.learners %}
+    <p>This class has no learners to publish to.</p>
+    {% elif not slot.subjects %}
+    <p>No learning area is available for this class yet.</p>
+    {% else %}
+    <form method="post" enctype="multipart/form-data" class="pe-form" action="{{ url_for('admin.project_evidence', class_id=slot.class_id, stream=slot.stream, **({'branch': selected_school.id} if selected_school else {})) }}">
+      {{ publish_form.hidden_tag() }}
+
+      <section class="pe-block">
+        <h3 class="pe-lead"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Add this project to the CBE learning portfolio</h3>
+        <div class="pe-split">
+          <div class="pe-field pe-choice">
+            <label for="term">Term</label>
+            <div class="pe-input">
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              {{ publish_form.term(id="term", class="form-select") }}
+            </div>
+          </div>
+          <div class="pe-field pe-choice">
+            <label for="year">Year</label>
+            <div class="pe-input">
+              <i class="bi bi-calendar-event" aria-hidden="true"></i>
+              {{ publish_form.year(id="year", class="form-select") }}
+            </div>
+          </div>
+          <div class="pe-field pe-choice">
+            <label for="subject_id">Learning area</label>
+            <div class="pe-input">
+              <i class="bi bi-book" aria-hidden="true"></i>
+              <select id="subject_id" name="subject_id" class="form-select" required>
+                <option value="">Select a learning area</option>
+                {% for subject in slot.subjects %}
+                <option value="{{ subject.id }}" {% if publish_form.subject_id.data == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="pe-field">
+          <label for="details">Project details</label>
+          {{ publish_form.details(id="details", class="form-control", rows="2", maxlength=details_max, placeholder="A short caption for the photo") }}
+          <p class="pe-hint">Up to {{ details_max }} characters. Parents see this under the photo.</p>
+          {% for error in publish_form.details.errors %}<small class="pe-error">{{ error }}</small>{% endfor %}
+        </div>
+      </section>
+
+      <details class="pe-accordion" open>
+        <summary>
+          <i class="bi bi-person-check"></i>
+          <span class="pe-accordion-copy">
+            <span>Select learners to publish this photo(s) for</span>
+            <small>This picture(s) will appear on the parent portal</small>
+          </span>
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </summary>
+        <div class="pe-accordion-body">
+          <label class="pe-check">
+            {{ publish_form.whole_class() }}
+            <span><i class="bi bi-people-fill"></i> All learners in {{ slot.label }}</span>
+          </label>
+          <p class="pe-hint">Tick the learners in the photo.</p>
+          <div class="pe-input">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="learner-search" type="search" placeholder="Search name or admission number" autocomplete="off" />
+          </div>
+          <div class="pe-learners">
+            {% for learner in slot.learners %}
+            <label class="pe-learner">
+              <input type="checkbox" name="student_ids" value="{{ learner.id }}" {% if learner.id|string in request.form.getlist('student_ids') %}checked{% endif %} />
+              <span>{{ learner.fullname }} <small>{{ learner.admission_number }}</small></span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="pe-hint" id="learner-none" hidden>No learner matches that.</p>
+        </div>
+      </details>
+
+      <section class="pe-block">
+        <div class="pe-field">
+          <label for="competencies"><i class="bi bi-stars"></i> Competencies Tested</label>
+          {{ publish_form.competencies(id="competencies", class="form-control", rows="2", maxlength=details_max, placeholder="What the learners showed in this project") }}
+          <p class="pe-hint">Up to {{ details_max }} characters.</p>
+          {% for error in publish_form.competencies.errors %}<small class="pe-error">{{ error }}</small>{% endfor %}
+        </div>
+        <div class="pe-field">
+          <label for="comment"><i class="bi bi-pencil"></i> Teacher's comment</label>
+          {{ publish_form.comment(id="comment", class="form-control", rows="2", maxlength=details_max, placeholder="What you want the parent to read") }}
+          <p class="pe-hint">Up to {{ details_max }} characters.</p>
+          {% for error in publish_form.comment.errors %}<small class="pe-error">{{ error }}</small>{% endfor %}
+        </div>
+      </section>
+
+      <section class="pe-block">
+        <h3><i class="bi bi-image"></i> Photos</h3>
+        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required class="form-control" />
+        <p class="pe-hint">You can choose more than one photo, up to 8. Phone photos are reduced before they are stored.</p>
+      </section>
+
+      <button type="submit" class="pe-submit"><i class="bi bi-upload"></i>Publish</button>
+    </form>
+    <script>
+      (function () {
+        var everyone = document.getElementById("whole_class");
+        var search = document.getElementById("learner-search");
+        var rows = document.querySelectorAll(".pe-learner");
+        var none = document.getElementById("learner-none");
+        function refresh() {
+          var query = search ? search.value.trim().toLowerCase() : "";
+          var locked = !!(everyone && everyone.checked);
+          var shown = 0;
+          rows.forEach(function (row) {
+            var box = row.querySelector("input");
+            if (box) box.disabled = locked;
+            var match = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+            row.hidden = !match;
+            if (match) shown += 1;
+          });
+          if (search) search.disabled = locked;
+          if (none) none.hidden = shown !== 0;
+        }
+        if (search) search.addEventListener("input", refresh);
+        if (everyone) everyone.addEventListener("change", refresh);
+        refresh();
+      })();
+    </script>
+    {% endif %}
+  </section>
+
+  {% if published_terms %}
+  <section class="pe-card">
+    <h2><i class="bi bi-images"></i> Published</h2>
+    {% if published_terms|length > 1 %}
+    <div class="pe-terms">
+      {% for item in published_terms %}
+      <a class="pe-pill{% if item.year == published_year and item.term == published_term %} is-on{% endif %}" href="{{ url_for('admin.project_evidence', class_id=slot.class_id, stream=slot.stream, published_year=item.year, published_term=item.term) }}">Term {{ item.term }} {{ item.year }} <span>{{ item.count }}</span></a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="pe-hint">Term {{ published_term }} {{ published_year }} · {{ published_terms[0].count }}</p>
+    {% endif %}
+    {% for project in published %}
+    <article class="pe-row">
+      {% if project.photos %}
+      <a class="pe-thumb" href="{{ url_for('admin.project_evidence_photo', token=project.photos[0].token) }}" target="_blank" rel="noopener">
+        <img src="{{ url_for('admin.project_evidence_photo', token=project.photos[0].token, thumb=1) }}" alt="{{ project.details }}" />
+        {% if project.photos|length > 1 %}<span>+{{ project.photos|length - 1 }}</span>{% endif %}
+      </a>
+      {% endif %}
+      <div>
+        <p class="pe-caption">{{ project.details }}</p>
+        <p class="pe-meta">{{ project.learning_area }} · {% if project.whole_class %}Every learner in {{ slot.label }}{% else %}{% for link in project.learners %}{{ link.student.fullname if link.student else "Learner" }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %} · {{ project.created_at|nairobi }}</p>
+        <details class="pe-fold">
+          <summary>Notes</summary>
+          {% if project.photos|length > 1 %}
+          <div class="pe-fold-photos">
+            {% for photo in project.photos %}
+            <a href="{{ url_for('admin.project_evidence_photo', token=photo.token) }}" target="_blank" rel="noopener">
+              <img src="{{ url_for('admin.project_evidence_photo', token=photo.token, thumb=1) }}" alt="{{ project.details }}" />
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="pe-notes">
+            <div>
+              <span><i class="bi bi-stars"></i> Competencies Tested</span>
+              {{ project.competencies }}
+            </div>
+            <div>
+              <span><i class="bi bi-chat-left-text"></i> Teacher's comment</span>
+              {{ project.comment }}
+            </div>
+          </div>
+          {% if can_remove_project(current_user, project) %}
+          <form method="post" action="{{ url_for('admin.project_evidence_remove', project_id=project.id) }}" onsubmit="return confirm('Remove this project from the parent portal?');">
+            {{ publish_form.csrf_token }}
+            <input type="hidden" name="next" value="{{ url_for('admin.project_evidence', class_id=slot.class_id, stream=slot.stream, published_year=published_year, published_term=published_term) }}" />
+            <button type="submit" class="pe-remove"><i class="bi bi-trash"></i> Remove project</button>
+          </form>
+          {% endif %}
+          {% if project.teacher %}<p class="pe-by">{{ project.teacher.fullname }}</p>{% endif %}
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+    {% if older_id %}
+    <p class="pe-toolbar"><a class="pe-pill" href="{{ url_for('admin.project_evidence', class_id=slot.class_id, stream=slot.stream, published_year=published_year, published_term=published_term, before=older_id) }}">Older</a></p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

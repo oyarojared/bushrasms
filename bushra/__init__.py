@@ -157,4 +157,11 @@ def create_app(config_object=None):
 
     app.add_template_filter(nairobi_time, name="nairobi")
 
+    try:
+        from .modules.admin.services.project_evidence import ensure_project_photo_root
+
+        ensure_project_photo_root(app)
+    except OSError:
+        app.logger.exception("Project photo folder was not created")
+
     return app

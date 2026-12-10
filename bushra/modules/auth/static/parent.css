@@ -397,6 +397,13 @@ h1, h2 {
   font-size: 0.92rem;
 }
 
+.parent-panel-head p.parent-portfolio-lead {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
 .parent-panel h2 { font-size: 1.25rem; }
 
 .parent-empty {
@@ -1338,4 +1345,132 @@ body.parent-blocker-active { overflow: hidden; }
     border-left: 0;
     border-top: 1px solid var(--line);
   }
+}
+
+.parent-project {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.parent-project + .parent-project {
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--line);
+}
+
+.parent-project-photos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+@media (min-width: 700px) {
+  .parent-project-photos:not(.is-single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.parent-project-photos a {
+  display: block;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--sand);
+}
+
+.parent-project-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  background: var(--sand);
+}
+
+.parent-project-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.parent-project-copy h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+
+.parent-project-note {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.parent-project-notes {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.7rem 0 0;
+}
+
+.parent-project-notes div {
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  background: var(--sand);
+}
+
+.parent-project-notes dt {
+  margin: 0 0 0.12rem;
+  color: #c45d5d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.parent-project-notes dd { margin: 0; }
+
+.parent-project-teacher {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: right;
+}
+
+.parent-project-more {
+  margin: 0.15rem 0 0;
+}
+
+.parent-project-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  color: #c45d5d;
+  font-size: 0.86rem;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+
+.parent-project-more summary::-webkit-details-marker { display: none; }
+
+.parent-project-more summary svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.parent-project-more[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.parent-project-more .parent-project-photos {
+  margin-top: 0.45rem;
 }

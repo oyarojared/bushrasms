@@ -1,0 +1,102 @@
+{% extends "admin_dash_layout.html" %}
+{% from "_macros.html" import render_flash_messages, sidebar %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='project_evidence.css', v=23) }}" />
+{% endblock %}
+
+{% block side_nav %}
+{{ sidebar("CBE Projects", current_user) }}
+{% endblock %}
+
+{% block main_content %}
+{{ render_flash_messages() }}
+<div class="pe-page">
+  <div class="app-page-title">
+    <div class="app-page-title-icon"><i class="bi bi-shield-check"></i></div>
+    <div class="app-page-title-content">
+      <h6 class="app-page-title-heading">Review project photos</h6>
+      <span class="app-page-title-subtitle">Remove a photo that should not be on a parent's portal. The file is deleted.</span>
+    </div>
+  </div>
+  <div class="pe-toolbar">
+    <a class="pe-pill" href="{{ url_for('admin.project_evidence') }}"><i class="bi bi-arrow-left"></i> Back to publishing</a>
+  </div>
+
+  {% if schools|length > 1 %}
+  <form method="get" class="pe-field pe-grade">
+    <label for="branch">School</label>
+    <div class="pe-input">
+      <i class="bi bi-house-door" aria-hidden="true"></i>
+      <select id="branch" name="branch" class="form-select" onchange="this.form.submit()">
+        <option value="">Select a school</option>
+        {% for item in schools %}
+        <option value="{{ item.id }}" {% if school and school.id == item.id %}selected{% endif %}>{{ item.branch_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if not school and schools|length > 1 %}
+  <section class="pe-card"><p>Select a school to review its project photos.</p></section>
+  {% elif school and not projects %}
+  <section class="pe-card"><p>No project photos have been published for this school yet.</p></section>
+  {% elif projects %}
+  <section class="pe-card">
+    <h2><i class="bi bi-images"></i> Latest uploads</h2>
+    {% for project in projects %}
+    <article class="pe-row">
+      {% if project.photos %}
+      <a class="pe-thumb" href="{{ url_for('admin.project_evidence_photo', token=project.photos[0].token) }}" target="_blank" rel="noopener">
+        <img src="{{ url_for('admin.project_evidence_photo', token=project.photos[0].token, thumb=1) }}" alt="{{ project.details }}" />
+        {% if project.photos|length > 1 %}<span>+{{ project.photos|length - 1 }}</span>{% endif %}
+      </a>
+      {% endif %}
+      <div>
+        <p class="pe-caption">{{ project.details }}</p>
+        <p class="pe-meta">{{ project.learning_area }} · {{ project.class_.grade_form if project.class_ else "Class" }}{% if project.stream %} {{ project.stream }}{% endif %} · Term {{ project.term }} {{ project.year }} · {{ project.created_at|nairobi }}</p>
+        <details class="pe-fold">
+          <summary>Photos</summary>
+          {% for photo in project.photos %}
+          <div class="pe-review-photo">
+            <a href="{{ url_for('admin.project_evidence_photo', token=photo.token) }}" target="_blank" rel="noopener">Photo {{ loop.index }}</a>
+            <form method="post" action="{{ url_for('admin.project_evidence_remove_photo', photo_id=photo.id) }}" onsubmit="return confirm('Remove this photo from the parent portal?');">
+              {{ remove_form.csrf_token }}
+              <input type="hidden" name="next" value="{{ request.full_path }}" />
+              <button type="submit" class="pe-remove"><i class="bi bi-trash"></i> Remove photo</button>
+            </form>
+          </div>
+          {% endfor %}
+          <div class="pe-notes">
+            <div>
+              <span><i class="bi bi-stars"></i> Competencies Tested</span>
+              {{ project.competencies }}
+            </div>
+            <div>
+              <span><i class="bi bi-chat-left-text"></i> Teacher's comment</span>
+              {{ project.comment }}
+            </div>
+            <div>
+              <span><i class="bi bi-people"></i> Learners</span>
+              {% if project.whole_class %}Every learner in the class ({{ project.learners|length }}){% elif project.learners %}{% for link in project.learners %}{{ link.student.fullname if link.student else "Learner" }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}Learner{% endif %}
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('admin.project_evidence_remove', project_id=project.id) }}" onsubmit="return confirm('Remove this whole project from the parent portal?');">
+            {{ remove_form.csrf_token }}
+            <input type="hidden" name="next" value="{{ request.full_path }}" />
+            <button type="submit" class="pe-remove"><i class="bi bi-trash"></i> Remove project</button>
+          </form>
+          {% if project.teacher %}<p class="pe-by">{{ project.teacher.fullname }}</p>{% endif %}
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+    {% if older_id and school %}
+    <p class="pe-toolbar"><a class="pe-pill" href="{{ url_for('admin.project_evidence_review', branch=school.id, before=older_id) }}">Older</a></p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
