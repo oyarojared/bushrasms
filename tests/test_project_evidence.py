@@ -704,6 +704,51 @@ def test_form_4_is_not_a_cbe_project_class(app, db, client):
     assert b"No CBE class is assigned to you yet" in page.data
 
 
+def test_student_profile_has_a_cbe_portfolio_tab(app, db, client, tmp_path):
+    app.config["PROJECT_PHOTO_ROOT"] = str(tmp_path)
+    branch, school_class = _school(db, name="Profile Primary", code="CP017")
+    teacher = _teacher(db, branch, "0711000018", "amina18")
+    admin = _teacher(db, branch, "0711000019", "admin18", is_admin=True)
+    subject = _subject(db, "Project Art", "PA18")
+    learner = _learner(db, branch, school_class, "Asha Ali", 181, "0718800001")
+    db.session.add(
+        Lesson(
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream="A",
+            subject_id=subject.id,
+            teacher_id=teacher.id,
+        )
+    )
+    db.session.commit()
+    assert admin.id
+    publish_evidence(
+        teacher,
+        school_class.id,
+        "A",
+        subject.id,
+        learner.id,
+        False,
+        "I",
+        2026,
+        "Painted a market scene.",
+        "Colour mixing",
+        "Careful brushwork.",
+        [FileStorage(stream=_png(80, 60, "red"), filename="art.png")],
+    )
+    _login_staff(client, "admin18")
+    page = client.get(f"/admin/student_profile/{learner.id}")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert "CBE Portfolio" in html
+    assert "Subject: Project Art" in html
+    assert "Grade 4" in html
+    assert "Painted a market scene." in html
+    assert "Subject Teacher: Amina Hassan" in html
+    assert "thumb=1" in html
+    assert html.index("Attendance") < html.index("CBE Portfolio")
+
+
 def test_review_shows_one_page_and_one_thumbnail(app, db, client, tmp_path):
     app.config["PROJECT_PHOTO_ROOT"] = str(tmp_path)
     branch, school_class = _school(db, name="Review Paging", code="CP016")

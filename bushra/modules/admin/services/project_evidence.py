@@ -580,11 +580,14 @@ def projects_for_student(student):
         reverse=True,
     )
     teachers = _subject_teacher_names(rows)
+    grade_names = _project_grades(rows)
     items = []
     for row in rows:
         items.append(
             {
                 "learning_area": row.learning_area,
+                "grade": grade_names.get(row.class_id, ""),
+                "stream": (row.stream or "").strip(),
                 "term": row.term,
                 "year": row.year,
                 "details": row.details,
@@ -605,6 +608,14 @@ def projects_for_student(student):
             }
         )
     return items
+
+
+def _project_grades(rows):
+    class_ids = {row.class_id for row in rows if row.class_id}
+    if not class_ids:
+        return {}
+    classes = BranchClasses.query.filter(BranchClasses.id.in_(class_ids)).all()
+    return {school_class.id: live_class_name(school_class.grade_form) for school_class in classes}
 
 
 def _subject_teacher_names(rows):

@@ -52,6 +52,8 @@ from ..services.promotion import (
     sync_current_enrollment,
 ) 
 
+from ..services.grading_844 import is_844_form, normalize_form_name
+from ..services.project_evidence import projects_for_student
 from ..services.roll_call import student_attendance
 from ..services.studs import (
     get_next_adm_no,
@@ -614,6 +616,8 @@ def student_profile(student_id):
 
     academic_history = get_student_academic_history(student.id)
     academic_analysis = build_student_academic_analysis(academic_history)
+    grade_name = student_class.grade_form if student_class else ""
+    show_cbe_portfolio = not is_844_form(normalize_form_name(grade_name or ""))
 
     return render_template(
         "student_templates/student_profile.html",
@@ -632,6 +636,8 @@ def student_profile(student_id):
         academic_history=academic_history,
         academic_analysis=academic_analysis,
         attendance=student_attendance(student.id),
+        show_cbe_portfolio=show_cbe_portfolio,
+        projects=projects_for_student(student) if show_cbe_portfolio else [],
     )
 
 
