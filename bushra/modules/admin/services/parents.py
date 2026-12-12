@@ -1,6 +1,7 @@
 """Parent accounts follow the phone number stored on a learner."""
 
 import re
+from decimal import Decimal, InvalidOperation
 
 from ....modals import db
 from ....modals.assessment_db import Exam, ExamPaper
@@ -15,7 +16,7 @@ from .studs import get_student_academic_history
 
 def canonical_parent_phone(phone):
     """Kenyan mobile numbers that mean the same parent, or None."""
-    digits = re.sub(r"\D", "", str(phone or ""))
+    digits = re.sub(r"\D", "", _phone_text(phone))
     if digits.startswith("254") and len(digits) == 13 and digits[3] == "0":
         digits = "254" + digits[4:]
     if digits.startswith("0") and len(digits) == 10:
@@ -25,6 +26,29 @@ def canonical_parent_phone(phone):
     if len(digits) == 12 and digits.startswith("254") and digits[3] in "17":
         return digits
     return None
+
+
+def _phone_text(phone):
+    """The digits Excel stored, without a trailing .0 or scientific notation."""
+    if isinstance(phone, bool):
+        return ""
+    if isinstance(phone, int):
+        return str(phone)
+    if isinstance(phone, float):
+        if phone != phone or not phone.is_integer():
+            return ""
+        return str(int(phone))
+    text = str(phone or "").strip()
+    compact = text.replace(",", "").replace(" ", "")
+    if re.fullmatch(r"[+-]?(?:\d+\.0+|\d+(?:\.\d+)?[eE][+-]?\d+)", compact):
+        try:
+            number = Decimal(compact)
+        except InvalidOperation:
+            return ""
+        if number == number.to_integral():
+            return format(number.to_integral(), "f")
+        return ""
+    return text
 
 
 def display_phone(phone):

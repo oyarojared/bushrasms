@@ -75,7 +75,26 @@
           {% if not history %}
           <p class="parent-empty">No exam has been published for this learner yet.</p>
           {% else %}
-          {% include "_parent_exam_select.html" %}
+          <div class="parent-exams">
+            {% for item in history %}
+            {% set level = item.summary.mean_grade if item.is_844 else item.summary.performance_level %}
+            <a
+              class="parent-exam"
+              href="{{ url_for('auth.parent_report', student_id=student.id, exam=item.exam_id, grade=item.class_id, stream=item.stream) }}"
+            >
+              <span class="parent-exam-main">
+                <span>
+                  <strong>{{ item.title }}</strong>
+                  <small>
+                    {{ item.grade_form }}{% if item.stream %} · {{ item.stream }}{% endif %}
+                  </small>
+                </span>
+                {% if level %}<span class="parent-grade">{{ level }}</span>{% endif %}
+              </span>
+              <span class="parent-chevron" aria-hidden="true"></span>
+            </a>
+            {% endfor %}
+          </div>
           {% endif %}
         </section>
 

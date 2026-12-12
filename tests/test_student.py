@@ -266,3 +266,40 @@ def test_promote_tooltip_mentions_form_4_when_the_school_has_it(db, client):
 
     page = client.get("/admin/student_dash")
     assert b"complete Form 4" in page.data
+
+
+def test_export_list_appears_only_above_a_loaded_class(db, client):
+    school = _school(db, "Export School", "EX001")
+    grade = _class(db, school, "Grade 7")
+    _learner(db, school, grade, "Amina Ali", 11)
+    admin = Teacher(
+        branch_id=school.id,
+        employer="TSC",
+        fullname="Export Head",
+        gender="F",
+        title="Mrs.",
+        phone="0711000011",
+        username="exporthead",
+        password_hash=hash_staff_password("secret12"),
+        is_admin=True,
+    )
+    db.session.add(admin)
+    db.session.commit()
+    _login(client, admin)
+
+    empty = client.get("/admin/student_dash")
+    assert b'id="excel-btn"' not in empty.data
+    assert b"Upload Excel" in empty.data
+
+    loaded = client.get(
+        "/admin/student_dash",
+        query_string={"branch": school.id, "grade_form": grade.id, "stream": "A"},
+    )
+    html = loaded.get_data(as_text=True)
+    tools = html.split('class="stu-results-tools"', 1)[1].split("</div>", 1)[0]
+    header = html.split('class="stu-page-actions"', 1)[1].split("</div>", 1)[0]
+    assert 'id="excel-btn"' in tools
+    assert "Download Excel" in tools
+    assert "Update from Excel" in tools
+    assert "Download Excel" not in header
+    assert "Update from Excel" not in header

@@ -441,6 +441,48 @@ render_flash_messages, sidebar, form_input %} {% block head %} {{ super() }}
   </div>
 </div>
 
+{% if teacher_delete_blocked %}
+<div
+  class="modal fade"
+  id="teacherDeleteBlockedModal"
+  tabindex="-1"
+  aria-labelledby="teacherDeleteBlockedLabel"
+  data-blocked="1"
+>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content sf-modal">
+      <div class="sf-modal-head">
+        <h5 class="modal-title" id="teacherDeleteBlockedLabel">
+          <i class="bi bi-person-x"></i>
+          Cannot delete this teacher
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="sf-blocked-copy">
+          <strong>{{ teacher_delete_blocked.name }}</strong>
+          cannot be deleted because subjects are still allocated to this teacher.
+          Go to Class Setup, open Assign teachers, remove the allocation for this teacher, and try again.
+        </p>
+      </div>
+      <div class="sf-modal-foot">
+        <button type="button" class="sa-btn sa-btn-primary" data-bs-dismiss="modal">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("teacherDeleteBlockedModal");
+    if (modal && window.bootstrap) {
+      bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+  });
+</script>
+{% endif %}
+
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const modal = document.getElementById("confirmDeleteModal");

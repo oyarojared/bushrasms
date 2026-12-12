@@ -189,6 +189,7 @@ def school_staff():
         teachers=teachers,
         title="School Staff",
         active_page="school_staff",
+        teacher_delete_blocked=session.pop("teacher_delete_blocked", None),
     )
 
 
@@ -352,6 +353,10 @@ def delete_teacher(teacher_id):
         target_teacher = Teacher.query.get(teacher_id)
         if not target_teacher:
             flash("Teacher not found.", "warning")
+            return redirect(prev_url)
+
+        if Lesson.query.filter_by(teacher_id=target_teacher.id).first():
+            session["teacher_delete_blocked"] = {"name": target_teacher.fullname}
             return redirect(prev_url)
 
         db.session.delete(target_teacher)

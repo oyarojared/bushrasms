@@ -427,6 +427,13 @@
   background: #dc3545;
 }
 
+.sf-blocked-copy {
+  margin: 0;
+  color: #374151;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .sf-profile-hero {
   background: #fff;
   border: 1px solid #e8ecef;

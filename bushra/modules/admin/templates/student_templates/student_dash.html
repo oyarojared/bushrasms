@@ -33,17 +33,7 @@
       title="Upload several students from an Excel file"
     >
       <i class="bi bi-upload"></i>
-      <span>Import list</span>
-    </button>
-
-    <button
-      type="button"
-      id="excel-btn"
-      class="stu-btn stu-btn-outline"
-      title="Download the loaded class as Excel"
-    >
-      <i class="bi bi-download"></i>
-      <span>Export list</span>
+      <span>Upload Excel</span>
     </button>
 
     {% if config.PROMOTION_ENABLED %}
@@ -176,6 +166,24 @@
         <span id="stu-count-label">Total students:</span>
         <strong id="stu-count-value">{{ students | length }}</strong>
       </span>
+      <button
+        type="button"
+        id="excel-btn"
+        class="stu-btn stu-btn-outline"
+        title="Download this class as Excel"
+      >
+        <i class="bi bi-download"></i>
+        <span>Download Excel</span>
+      </button>
+      <button
+        type="button"
+        id="excel-update-btn"
+        class="stu-btn stu-btn-outline"
+        title="Upload the class file after filling it in. Blank cells stay as they are. Admission numbers are not changed."
+      >
+        <i class="bi bi-file-earmark-arrow-up"></i>
+        <span>Update from Excel</span>
+      </button>
     </div>
   </div>
 
@@ -200,6 +208,31 @@
       name="stream"
       value="{{ selected_stream if selected_stream is not none else '' }}"
       hidden
+    />
+  </form>
+
+  <form
+    id="excel-update-form"
+    action="{{ url_for('admin.update_students_excel') }}"
+    method="post"
+    enctype="multipart/form-data"
+  >
+    <input type="hidden" name="branch" value="{{ selected_branch.id }}" />
+    <input type="hidden" name="gradeid" value="{{ selected_grade.id }}" />
+    {% if selected_year %}
+    <input type="hidden" name="enrollment_year" value="{{ selected_year }}" />
+    {% endif %}
+    <input
+      type="hidden"
+      name="stream"
+      value="{{ selected_stream if selected_stream is not none else '' }}"
+    />
+    <input
+      type="file"
+      id="excel-update-file"
+      name="excel_file"
+      accept=".xlsx,.xlsm"
+      class="d-none"
     />
   </form>
 
@@ -844,6 +877,98 @@
   </div>
 </div>
 
+{% if excel_update %}
+<div
+  class="modal fade"
+  id="excelUpdateModal"
+  tabindex="-1"
+  aria-labelledby="excelUpdateModalLabel"
+  aria-hidden="true"
+  data-updated="{{ excel_update.updated }}"
+>
+  <div class="modal-dialog modal-dialog-centered stu-update-dialog">
+    <div class="modal-content cls-add-modal">
+      <div class="cls-add-header">
+        <h6 class="cls-add-title" id="excelUpdateModalLabel">
+          <i class="bi bi-file-earmark-arrow-up"></i>
+          Class list update
+        </h6>
+        <button
+          type="button"
+          class="btn-close btn-close-white"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="cls-add-body">
+        {% if excel_update.error %}
+        <p class="stu-update-copy stu-update-copy-first">{{ excel_update.error }}</p>
+        {% else %}
+        <table class="stu-update-table">
+          <tbody>
+            <tr>
+              <th>Updated</th>
+              <td>{{ excel_update.updated }}</td>
+            </tr>
+            <tr>
+              <th>Already matched</th>
+              <td>{{ excel_update.unchanged }}</td>
+            </tr>
+            {% if excel_update.skipped_count %}
+            <tr>
+              <th>Not in this class</th>
+              <td>{{ excel_update.skipped_count }}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+        {% if excel_update.skipped %}
+        <p class="stu-update-copy">
+          Skipped admission numbers:
+          {{ excel_update.skipped | join(", ") }}
+          {% if excel_update.skipped_more %}
+          and {{ excel_update.skipped_more }} more
+          {% endif %}.
+        </p>
+        {% endif %}
+        {% if excel_update.problems %}
+        <ul class="stu-update-list">
+          {% for problem in excel_update.problems %}
+          <li>{{ problem }}</li>
+          {% endfor %}
+        </ul>
+        {% if excel_update.problems_more %}
+        <p class="stu-update-copy">
+          {{ excel_update.problems_more }} more row(s) need a look.
+        </p>
+        {% endif %}
+        {% endif %}
+        {% if excel_update.parents_created %}
+        <p class="stu-update-copy">
+          {{ excel_update.parents_created }} parent sign-in(s) ready. The PIN is
+          the last 4 digits of the phone number.
+        </p>
+        {% endif %}
+        {% endif %}
+      </div>
+      <div class="cls-add-footer">
+        <button type="button" class="sa-btn sa-btn-primary" data-bs-dismiss="modal">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const modal = document.getElementById("excelUpdateModal");
+    if (modal && window.bootstrap) {
+      bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+  });
+</script>
+{% endif %}
+
 <!-- Delete Student Confirmation -->
 <div
   class="modal fade"
@@ -1156,6 +1281,11 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .stu-results-tools .stu-btn {
+    min-height: 32px;
+    padding: 0.32rem 0.75rem;
   }
 
   .stu-col-select {
@@ -1853,6 +1983,54 @@
     max-width: 380px;
   }
 
+  .stu-update-dialog {
+    max-width: 420px;
+  }
+
+  .stu-update-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+
+  .stu-update-table th,
+  .stu-update-table td {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #e5e7eb;
+  }
+
+  .stu-update-table th {
+    font-weight: 600;
+    color: #4b5563;
+    background: #fafbfc;
+  }
+
+  .stu-update-table td {
+    width: 4.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    text-align: right;
+  }
+
+  .stu-update-copy {
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #4b5563;
+  }
+
+  .stu-update-copy-first {
+    margin-top: 0;
+  }
+
+  .stu-update-list {
+    margin: 0.75rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #4b5563;
+  }
+
   .stu-delete-modal {
     position: relative;
     overflow: hidden;
@@ -2351,6 +2529,22 @@
       blockUI("Importing students", "Uploading and processing Excel file…");
     }
   });
+
+  (function initClassExcelUpdate() {
+    const button = document.getElementById("excel-update-btn");
+    const fileInput = document.getElementById("excel-update-file");
+    const form = document.getElementById("excel-update-form");
+    if (!button || !fileInput || !form) return;
+
+    button.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (!fileInput.files.length) return;
+      if (typeof blockUI === "function") {
+        blockUI("Updating students", "Reading the Excel file…");
+      }
+      form.submit();
+    });
+  })();
 
   if (hasStudentResults) {
     document.addEventListener("DOMContentLoaded", () => {

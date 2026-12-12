@@ -1,6 +1,6 @@
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from ..bushra.modals.assessment_db import Exam, ExamPaper
+from ..bushra.modals.assessment_db import Exam, ExamPaper, StudentExamMark
 from ..bushra.modals.branches_db import Branch, BranchClasses
 from ..bushra.modals.parents_db import Parent, ParentChild
 from ..bushra.modals.students_db import Student, StudentSubjectAllocation
@@ -94,6 +94,10 @@ def test_equivalent_phone_formats_are_one_number():
     assert canonical_parent_phone("2540712345678") == expected
     assert canonical_parent_phone("07") is None
     assert canonical_parent_phone("") is None
+    assert canonical_parent_phone(712345678.0) == expected
+    assert canonical_parent_phone("712345678.0") == expected
+    assert canonical_parent_phone("7.12345678E+08") == expected
+    assert canonical_parent_phone(254712345678) == expected
 
 
 def test_sync_creates_last_four_pin_and_shares_siblings(app, db):
@@ -341,6 +345,49 @@ def test_several_children_are_chosen_from_a_select(app, db, client):
     assert b"ASHA" in child.data
     assert b"BARAKA" in child.data
     assert b"parent-switch" not in child.data
+
+
+def test_a_published_exam_is_listed_for_the_parent(app, db, client):
+    branch, school_class = _school(db, code="PR881")
+    student = _learner(db, branch, school_class, "Asha", 881, "0712000881")
+    subject = Subject(
+        name="Parent Portal Maths",
+        code="PPM881",
+        category="Mathematics",
+        is_examinable=True,
+    )
+    db.session.add(subject)
+    db.session.flush()
+    exam = Exam(name="Opener", year=2026, term="I", results_published=False)
+    db.session.add(exam)
+    db.session.flush()
+    paper = ExamPaper(
+        exam_id=exam.id,
+        branch_id=branch.id,
+        class_id=school_class.id,
+        stream="A",
+        subject_id=subject.id,
+        marks_out_of=50,
+    )
+    db.session.add(paper)
+    db.session.flush()
+    db.session.add(
+        StudentExamMark(exam_paper_id=paper.id, student_id=student.id, marks=40)
+    )
+    sync_parent_for_student(student)
+    db.session.commit()
+
+    client.post("/auth/parent-login", data={"phone": "0712000881", "pin": "0881"})
+    hidden = client.get(f"/auth/parent/children/{student.id}")
+    assert b"No exam has been published" in hidden.data
+    assert b"Opener" not in hidden.data
+
+    exam.results_published = True
+    db.session.commit()
+    shown = client.get(f"/auth/parent/children/{student.id}")
+    assert b"No exam has been published" not in shown.data
+    assert b"Opener" in shown.data
+    assert b"parent-exam" in shown.data
 
 
 def test_publish_flag_does_not_change_the_lock(app, db):

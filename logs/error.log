@@ -5998,3 +5998,7 @@ FROM parent_notice_recipients
 WHERE parent_notice_recipients.parent_id = ? AND parent_notice_recipients.opened_at IS NULL) AS anon_1]
 [parameters: (4,)]
 (Background on this error at: https://sqlalche.me/e/20/e3q8)
+2026-12-12 07:35:30,169 ERROR: Teacher deletion FAILED: (sqlite3.IntegrityError) FOREIGN KEY constraint failed
+[SQL: DELETE FROM teachers WHERE teachers.id = ?]
+[parameters: (23,)]
+(Background on this error at: https://sqlalche.me/e/20/gkpj) [in C:\Users\HP_User\Desktop\bushrasms\bushra\modules\admin\routes\school_staff.py:365]

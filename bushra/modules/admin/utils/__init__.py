@@ -11,7 +11,7 @@ from .branch_utils import (
     user_can_access_branch,
     user_can_select_branch,
 )
-from .file_utils import generate_excel_file, preprocess_image
+from .file_utils import generate_class_list_excel, generate_excel_file, preprocess_image
 from .general_utils import (
     allowed_file,
     is_phone_correct_format,

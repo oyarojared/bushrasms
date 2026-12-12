@@ -3,7 +3,7 @@ from datetime import datetime
 from zipfile import BadZipFile
 
 from flask import (current_app, flash, jsonify, make_response, redirect,
-                   render_template, request, url_for)
+                   render_template, request, session, url_for)
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from sqlalchemy import func
@@ -26,7 +26,7 @@ from ..utils import (load_branch_choices, preprocess_image,
 from ..utils.route_protect import admin_required
 from flask_login import login_required 
 
-from ..services.parents import release_parent_account, sync_parent_for_student
+from ..services.parents import display_phone, release_parent_account, sync_parent_for_student
 
 
 def _flash_parent_account(status):
@@ -208,6 +208,7 @@ def student_dash():
             can_issue_official_letters()
             and schools_have_form_3_or_4(accessible_branch_ids())
         ),
+        excel_update=session.pop("student_excel_update", None),
     )
 
 
@@ -382,6 +383,10 @@ def muiltaple_students_upload():
                         value = int(value)
                     except:
                         value = None
+                if db_field == "parent_phone":
+                    shown = display_phone(value)
+                    if shown:
+                        value = shown
 
                 setattr(student, db_field, value)
 
