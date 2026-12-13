@@ -158,9 +158,39 @@
   opacity: 0.65;
 }
 
+.rc-filters .rc-field-date,
+.rc-filters .rc-field-class {
+  flex: 0 0 auto;
+}
+
+.rc-filters .rc-field-date {
+  width: 12.25rem;
+}
+
+.rc-filters .rc-field-class {
+  width: 15rem;
+}
+
+.rc-filters .rc-field-date input[type="date"],
+.rc-filters .rc-field-class select {
+  min-height: 34px;
+  padding: 0.2rem 1.8rem 0.2rem 2.05rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+}
+
+.rc-filters .rc-field-date .rc-control > i,
+.rc-filters .rc-field-class .rc-control > i {
+  left: 0.65rem;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 720px) {
-  .rc-filters .rc-field {
+  .rc-filters .rc-field,
+  .rc-filters .rc-field-date,
+  .rc-filters .rc-field-class {
     flex: 1 1 100%;
+    width: 100%;
   }
 
   .rc-filters {
@@ -1689,37 +1719,68 @@
   max-width: 100%;
 }
 
-.rc-wait-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
-  gap: 0.55rem;
-  margin-top: 0.45rem;
+.rc-unmarked-total {
+  color: #9f1239;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
-.rc-wait-card {
-  padding: 0.6rem 0.7rem 0.45rem;
-  background: #fafafa;
-  border: 1px solid #f3f4f6;
+.rc-unmarked-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.65rem;
+}
+
+.rc-unmarked-card {
+  overflow: hidden;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
   border-radius: 10px;
 }
 
-.rc-wait-card h3 {
-  margin: 0 0 0.25rem;
-  font-size: 0.78rem;
-  font-weight: 650;
+.rc-unmarked-card h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  background: #ffe4e6;
+  color: #1f2937;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
-.rc-wait-card ul {
+.rc-unmarked-card ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rc-wait-card li + li {
-  margin-top: 0.15rem;
+.rc-unmarked-class {
+  padding: 0.42rem 0.7rem 0.05rem;
+  color: #6b7280;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.rc-wait-card a,
+.rc-unmarked-card li + li.rc-unmarked-class {
+  margin-top: 0.15rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid #fecdd3;
+}
+
+.rc-unmarked-session {
+  display: block;
+  min-height: 2rem;
+  padding: 0.28rem 0.7rem;
+  color: #1f2937;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
 .rc-today-summary a,
 .rc-person {
   color: #1f2937;
@@ -1728,7 +1789,6 @@
   text-decoration: none;
 }
 
-.rc-wait-card a:hover,
 .rc-person:hover {
   color: #e11d48;
 }

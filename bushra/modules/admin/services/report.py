@@ -14,6 +14,7 @@ import os
 from flask import current_app
 from ..services.grading import get_max_points_for_class
 from .grades import live_class_name
+from .class_split import exam_papers_for_stream
 from .promotion import (
     attach_year_placement,
     cohort_for_exam,
@@ -1181,26 +1182,17 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
 
         # A saved year reads subjects from the exam papers. The live year
         # still reads them from the current subject list.
-        papers_query = ExamPaper.query.filter_by(
-            exam_id=exam_id,
-            branch_id=branch_id,
-            class_id=class_id,
+        loaded_papers = exam_papers_for_stream(
+            exam_id, branch_id, class_id, stream
         )
-        if stream:
-            papers_query = papers_query.filter_by(stream=stream)
-        else:
-            papers_query = papers_query.filter(ExamPaper.stream.is_(None))
-
         if saved_year:
-            papers = papers_query.all()
-            subject_ids = {paper.subject_id for paper in papers} or alloc_subject_ids
-            papers = [paper for paper in papers if paper.subject_id in subject_ids]
+            subject_ids = {paper.subject_id for paper in loaded_papers} or alloc_subject_ids
+            papers = [paper for paper in loaded_papers if paper.subject_id in subject_ids]
         else:
             subject_ids = alloc_subject_ids
-            papers = (
-                papers_query.filter(ExamPaper.subject_id.in_(subject_ids)).all()
-                if subject_ids else []
-            )
+            papers = [
+                paper for paper in loaded_papers if paper.subject_id in subject_ids
+            ] if subject_ids else []
 
         subjects = (
             Subject.query.filter(Subject.id.in_(subject_ids)).all()
@@ -1224,9 +1216,13 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
         lessons_query = lessons_query.filter(Lesson.subject_id.in_(subject_ids))
 
         if stream:
-            lessons_query = lessons_query.filter_by(stream=stream)
-
-        lessons = lessons_query.all()
+            lessons = lessons_query.filter_by(stream=stream).all()
+            if not lessons:
+                lessons = lessons_query.filter(
+                    db.or_(Lesson.stream.is_(None), Lesson.stream == "")
+                ).all()
+        else:
+            lessons = lessons_query.all()
         lesson_map = {l.subject_id: l for l in lessons}
 
         teacher_ids = [l.teacher_id for l in lessons if l.teacher_id]

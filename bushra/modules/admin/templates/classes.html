@@ -494,6 +494,208 @@ render_flash_messages() }}
     color: #252a2f;
     text-align: center;
   }
+  .class-split-dialog {
+    max-width: 560px;
+  }
+  .class-split-names {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+  }
+  .class-split-label {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #6b7280;
+  }
+  .class-split-names .class-split-input {
+    padding: 0.28rem 0.55rem;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .class-split-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+  }
+  .class-split-tool {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+  }
+  .class-split-search {
+    width: 100%;
+    margin-bottom: 0.45rem;
+    border: 1px solid #edf0f3;
+    border-radius: 8px;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.82rem;
+  }
+  .class-split-search:focus {
+    outline: 0;
+    border-color: #0d6efd;
+  }
+  .class-split-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.72rem;
+    color: #6b7280;
+  }
+  .class-split-list {
+    max-height: 280px;
+    overflow: auto;
+    border: 1px solid #edf0f3;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .class-split-empty {
+    padding: 0.8rem;
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.82rem;
+  }
+  .class-split-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .class-split-row:last-child {
+    border-bottom: 0;
+  }
+  .class-split-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.82rem;
+    color: #1f2937;
+  }
+  .class-split-adm {
+    margin-right: 0.35rem;
+    color: #6b7280;
+  }
+  .class-split-choice {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    max-width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .class-split-choice.is-on {
+    background: #ff7979;
+    border-color: #ff7979;
+    color: #fff;
+  }
+  .class-split-tool.is-on {
+    background: #ff7979;
+    border-color: #ff7979;
+    color: #fff;
+  }
+  .class-split-tool:disabled,
+  .class-split-choice:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  #classSplitModal .class-delete-header {
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.85rem;
+    background: #ff7979;
+    border-bottom: 0;
+  }
+  #classSplitModal .class-delete-icon {
+    flex: 0 0 1.35rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: 0.45rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+  }
+  #classSplitModal .class-delete-title {
+    font-size: 0.88rem;
+    line-height: 1.15;
+  }
+  #classSplitModal .class-delete-subtitle {
+    margin: 0.05rem 0 0;
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+  #classSplitModal .class-delete-title,
+  #classSplitModal .class-delete-icon,
+  #classSplitModal .class-delete-modal.is-warning .class-delete-icon,
+  #classSplitModal .class-delete-modal.is-success .class-delete-icon {
+    color: #fff;
+  }
+  #classSplitModal .class-delete-subtitle {
+    color: rgba(255, 255, 255, 0.88);
+  }
+  #classSplitModal .class-delete-icon,
+  #classSplitModal .class-delete-modal.is-warning .class-delete-icon,
+  #classSplitModal .class-delete-modal.is-success .class-delete-icon {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  #classSplitModal .class-delete-close {
+    opacity: 1;
+  }
+  #classSplitModal .modal-content {
+    max-height: calc(100vh - 1.5rem);
+  }
+  #classSplitModal .class-delete-header,
+  #classSplitModal .class-delete-footer {
+    flex-shrink: 0;
+  }
+  #classSplitModal .class-delete-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.7rem 1rem 0.65rem;
+  }
+  #classSplitModal .class-delete-target {
+    flex-shrink: 0;
+    margin-bottom: 0.55rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.86rem;
+  }
+  #classSplitModal #classSplitForm {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #classSplitModal .class-split-list {
+    flex: 1 1 auto;
+    min-height: 7.5rem;
+    max-height: none;
+  }
+  #classSplitModal .class-delete-note {
+    flex-shrink: 0;
+    margin-top: 0.55rem;
+  }
+  #classSplitSave {
+    background: #ff7979;
+  }
+  #classSplitSave:hover {
+    background: #f56868;
+  }
   .class-rename-input:focus {
     outline: 0;
     border-color: #0d6efd;
@@ -634,6 +836,8 @@ render_flash_messages() }}
   #academicDataContainer .grade-card-actions {
     grid-area: actions;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     flex-shrink: 0;
     gap: 0.35rem;
   }
@@ -832,6 +1036,117 @@ render_flash_messages() }}
           type="button"
           class="btn class-delete-btn-ok d-none"
           id="classRenameOk"
+          data-bs-dismiss="modal"
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================
+     Split a class into two streams
+========================= -->
+<div
+  class="modal fade"
+  id="classSplitModal"
+  tabindex="-1"
+  aria-labelledby="classSplitTitle"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable class-split-dialog">
+    <div class="modal-content class-delete-modal" id="classSplitCard">
+      <div class="class-delete-header">
+        <div class="class-delete-title-group">
+          <div class="class-delete-icon class-rename-icon" id="classSplitIcon" aria-hidden="true">
+            <i class="bi bi-layout-split"></i>
+          </div>
+          <div>
+            <h6 class="class-delete-title" id="classSplitTitle">Split this class</h6>
+            <p class="class-delete-subtitle" id="classSplitSubtitle"></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn-close btn-close-white class-delete-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+
+      <div class="class-delete-body">
+        <div class="class-delete-target" id="classSplitTarget"></div>
+        <div id="classSplitForm">
+          <div class="class-split-names">
+            <div>
+              <label class="class-split-label" for="classSplitStreamA">First stream</label>
+              <input
+                type="text"
+                id="classSplitStreamA"
+                class="class-rename-input class-split-input"
+                maxlength="20"
+                placeholder="Stream A"
+                autocomplete="off"
+              />
+            </div>
+            <div>
+              <label class="class-split-label" for="classSplitStreamB">Second stream</label>
+              <input
+                type="text"
+                id="classSplitStreamB"
+                class="class-rename-input class-split-input"
+                maxlength="20"
+                placeholder="Stream B"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+          <div class="class-split-tools">
+            <button type="button" class="class-split-tool" id="classSplitHalf">Split in half</button>
+            <button type="button" class="class-split-tool" id="classSplitAllA">All in first</button>
+            <button type="button" class="class-split-tool" id="classSplitAllB">All in second</button>
+          </div>
+          <input
+            type="search"
+            id="classSplitSearch"
+            class="class-split-search"
+            placeholder="Search learners"
+            autocomplete="off"
+          />
+          <div class="class-split-meta">
+            <span id="classSplitCountA">Stream A: 0</span>
+            <span id="classSplitCountB">Stream B: 0</span>
+          </div>
+          <div class="class-split-list" id="classSplitList"></div>
+        </div>
+        <div class="class-delete-note d-none" id="classSplitNote">
+          <div class="class-delete-note-icon" id="classSplitNoteIcon" aria-hidden="true">
+            <i class="bi bi-info-circle"></i>
+          </div>
+          <div>
+            <strong id="classSplitMessage"></strong>
+            <p id="classSplitHint"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="class-delete-footer">
+        <button
+          type="button"
+          class="btn class-delete-btn-cancel"
+          id="classSplitCancel"
+          data-bs-dismiss="modal"
+        >
+          Cancel
+        </button>
+        <button type="button" class="btn class-rename-btn-save" id="classSplitSave">
+          <i class="bi bi-layout-split me-1"></i>Split class
+        </button>
+        <button
+          type="button"
+          class="btn class-delete-btn-ok d-none"
+          id="classSplitOk"
           data-bs-dismiss="modal"
         >
           OK

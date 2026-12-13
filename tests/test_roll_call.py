@@ -711,6 +711,9 @@ def test_admin_can_open_settings_and_the_school_register(app, db, client):
     board = today.get_data(as_text=True)
     assert "Form 1" in board
     assert "Not marked" in board
+    assert "to mark" in board
+    assert "rc-unmarked-card" in board
+    assert "Mark Form 1 East" not in board
     assert "Whole school" in board
     assert "rcTodayChart" in board
     assert "0 absent" in board

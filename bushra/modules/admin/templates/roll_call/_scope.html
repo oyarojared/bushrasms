@@ -20,7 +20,7 @@
   {% endif %}
 
   {% if show_date %}
-  <label class="rc-field">
+  <label class="rc-field rc-field-date">
     <span class="rc-field-name">
       {% if date_iso == today_iso %}Today{% else %}Earlier day{% endif %}
       {% if date_iso != today_iso %}
@@ -44,7 +44,7 @@
   {% endif %}
 
   {% if show_slot and slots|length > 1 %}
-  <label class="rc-field">
+  <label class="rc-field rc-field-class">
     <span>Class</span>
     <span class="rc-control">
       <i class="bi bi-mortarboard" aria-hidden="true"></i>

@@ -3,7 +3,7 @@
 
 {% block head %}
 {{ super() }}
-<link rel="stylesheet" href="{{ url_for('admin.static', filename='roll_call.css', v=30) }}" />
+<link rel="stylesheet" href="{{ url_for('admin.static', filename='roll_call.css', v=39) }}" />
 {% endblock %}
 
 {% block side_nav %}
@@ -189,17 +189,27 @@
   </section>
 
   <section class="rc-panel">
-    <h6>Not marked</h6>
+    <div class="rc-section-head">
+      <h6>Not marked</h6>
+      {% if board.unmarked %}
+      <span class="rc-unmarked-total">{{ board.unmarked|length }} to mark</span>
+      {% endif %}
+    </div>
     {% if board.waiting %}
-    <div class="rc-wait-grid">
+    <div class="rc-unmarked-grid">
       {% for group in board.waiting %}
-      <article class="rc-wait-card">
-        <h3>{{ group.grade }}</h3>
+      {% set streamed = group.rows|selectattr("stream")|list %}
+      <article class="rc-unmarked-card">
+        <h3>
+          <span>{{ group.grade }}</span>
+          <span class="rc-acc-count">{{ group.rows|length }}</span>
+        </h3>
         <ul>
           {% for row in group.rows %}
-          <li>
-            <a href="{{ row.url }}">{% if row.stream %}{{ row.stream }} · {% endif %}{{ row.session_name }}</a>
-          </li>
+          {% if streamed and (loop.first or row.class_label != group.rows[loop.index0 - 1].class_label) %}
+          <li class="rc-unmarked-class">{{ row.stream or row.class_label }}</li>
+          {% endif %}
+          <li class="rc-unmarked-session">{{ row.session_name }}</li>
           {% endfor %}
         </ul>
       </article>

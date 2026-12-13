@@ -109,10 +109,25 @@ document.addEventListener("DOMContentLoaded", function () {
       .replace(/"/g, "&quot;");
   }
 
-  function gradeActionButtons(kind, data, extraAttrs) {
+  function splitGradeButton(data) {
+    return `
+      <button class="grade-card-btn split-grade-btn"
+              type="button"
+              title="Split into two streams"
+              data-grade="${data.classId}"
+              data-grade-name="${data.gradeName}"
+              data-branch="${data.branchId}">
+        <i class="bi bi-layout-split"></i>
+        <span>Split</span>
+      </button>
+    `;
+  }
+
+  function gradeActionButtons(kind, data, extraAttrs, leadingHtml) {
     const attrs = extraAttrs || "";
     return `
       <div class="grade-card-actions">
+        ${leadingHtml || ""}
         <button class="grade-card-btn rename-${kind}-btn"
                 type="button"
                 title="Edit"
@@ -204,7 +219,12 @@ document.addEventListener("DOMContentLoaded", function () {
                                     : ""
                                 }
                             </div>
-                            ${gradeActionButtons("grade", actionData)}
+                            ${gradeActionButtons(
+                              "grade",
+                              actionData,
+                              "",
+                              streamCount ? "" : splitGradeButton(actionData)
+                            )}
                         </div>
                         <div class="grade-card-body">
             `;
@@ -708,6 +728,351 @@ document.addEventListener("DOMContentLoaded", function () {
       pendingClassRename = null;
       if (classRenameReloadOnClose) {
         classRenameReloadOnClose = false;
+        refreshAcademicData();
+      }
+    });
+  }
+
+  const classSplitModalEl = document.getElementById("classSplitModal");
+  const classSplitModal = classSplitModalEl
+    ? bootstrap.Modal.getOrCreateInstance(classSplitModalEl)
+    : null;
+  const classSplitCard = document.getElementById("classSplitCard");
+  const classSplitIcon = document.getElementById("classSplitIcon");
+  const classSplitNoteIcon = document.getElementById("classSplitNoteIcon");
+  const classSplitTitle = document.getElementById("classSplitTitle");
+  const classSplitSubtitle = document.getElementById("classSplitSubtitle");
+  const classSplitTarget = document.getElementById("classSplitTarget");
+  const classSplitForm = document.getElementById("classSplitForm");
+  const classSplitStreamA = document.getElementById("classSplitStreamA");
+  const classSplitStreamB = document.getElementById("classSplitStreamB");
+  const classSplitSearch = document.getElementById("classSplitSearch");
+  const classSplitList = document.getElementById("classSplitList");
+  const classSplitCountA = document.getElementById("classSplitCountA");
+  const classSplitCountB = document.getElementById("classSplitCountB");
+  const classSplitMessage = document.getElementById("classSplitMessage");
+  const classSplitHint = document.getElementById("classSplitHint");
+  const classSplitCancel = document.getElementById("classSplitCancel");
+  const classSplitSave = document.getElementById("classSplitSave");
+  const classSplitOk = document.getElementById("classSplitOk");
+  let pendingClassSplit = null;
+  let classSplitLearners = [];
+  let classSplitSides = new Map();
+  let classSplitReloadOnClose = false;
+  let classSplitLoadToken = 0;
+  let classSplitBulk = null;
+
+  function splitStreamLabel(input, fallback) {
+    const name = (input && input.value ? input.value : "").trim();
+    return name || fallback;
+  }
+
+  function streamsNamed() {
+    return Boolean(
+      (classSplitStreamA.value || "").trim() && (classSplitStreamB.value || "").trim()
+    );
+  }
+
+  function showSplitNote(message, hint) {
+    const note = document.getElementById("classSplitNote");
+    classSplitMessage.textContent = message || "";
+    classSplitHint.textContent = hint || "";
+    if (note) note.classList.toggle("d-none", !(message || hint));
+  }
+
+  function setClassSplitMode(mode) {
+    if (!classSplitCard) return;
+    const editing = mode === "edit";
+    classSplitCard.classList.remove("is-warning", "is-success");
+    classSplitForm.classList.toggle("d-none", !editing);
+    classSplitCancel.classList.toggle("d-none", !editing);
+    classSplitSave.classList.toggle("d-none", !editing);
+    classSplitOk.classList.toggle("d-none", editing);
+    classSplitSave.disabled = false;
+    classSplitSave.innerHTML = '<i class="bi bi-layout-split me-1"></i>Split class';
+    if (mode === "edit") {
+      classSplitIcon.innerHTML = '<i class="bi bi-layout-split"></i>';
+      classSplitNoteIcon.innerHTML = '<i class="bi bi-info-circle"></i>';
+    } else if (mode === "blocked") {
+      classSplitCard.classList.add("is-warning");
+      classSplitIcon.innerHTML = '<i class="bi bi-shield-exclamation"></i>';
+      classSplitNoteIcon.innerHTML = '<i class="bi bi-exclamation-circle"></i>';
+    } else {
+      classSplitCard.classList.add("is-success");
+      classSplitIcon.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+      classSplitNoteIcon.innerHTML = '<i class="bi bi-check2-circle"></i>';
+    }
+  }
+
+  function renderSplitLearners() {
+    if (!classSplitList) return;
+    const query = (classSplitSearch.value || "").trim().toLowerCase();
+    const nameA = splitStreamLabel(classSplitStreamA, "Stream A");
+    const nameB = splitStreamLabel(classSplitStreamB, "Stream B");
+    const named = streamsNamed();
+    let countA = 0;
+    let countB = 0;
+    classSplitLearners.forEach((learner) => {
+      const side = classSplitSides.get(learner.id);
+      if (side === "a") countA += 1;
+      else if (side === "b") countB += 1;
+    });
+    classSplitCountA.textContent = `${nameA}: ${countA}`;
+    classSplitCountB.textContent = `${nameB}: ${countB}`;
+    markSplitBulkButtons();
+
+    classSplitList.innerHTML = "";
+    const visible = classSplitLearners.filter((learner) => {
+      if (!query) return true;
+      const hay = `${learner.fullname} ${learner.admission_number}`.toLowerCase();
+      return hay.includes(query);
+    });
+    if (!visible.length) {
+      const empty = document.createElement("div");
+      empty.className = "class-split-empty";
+      empty.textContent = classSplitLearners.length
+        ? "No learners match that search."
+        : "Loading learners…";
+      classSplitList.appendChild(empty);
+      return;
+    }
+
+    visible.forEach((learner) => {
+      const side = classSplitSides.get(learner.id) || "";
+      const row = document.createElement("div");
+      row.className = "class-split-row";
+
+      const name = document.createElement("div");
+      name.className = "class-split-name";
+      const adm = document.createElement("span");
+      adm.className = "class-split-adm";
+      adm.textContent = learner.admission_number;
+      name.appendChild(adm);
+      name.appendChild(document.createTextNode(learner.fullname || ""));
+
+      function choice(which, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "class-split-choice" + (side === which ? " is-on" : "");
+        button.textContent = label;
+        button.disabled = !named;
+        if (!named) button.title = "Enter both stream names first";
+        button.addEventListener("click", function () {
+          if (!streamsNamed()) return;
+          if (classSplitSides.get(learner.id) === which) {
+            classSplitSides.delete(learner.id);
+          } else {
+            classSplitSides.set(learner.id, which);
+          }
+          classSplitBulk = null;
+          renderSplitLearners();
+        });
+        return button;
+      }
+
+      row.appendChild(name);
+      row.appendChild(choice("a", nameA));
+      row.appendChild(choice("b", nameB));
+      classSplitList.appendChild(row);
+    });
+  }
+
+  function markSplitBulkButtons() {
+    const ready = streamsNamed();
+    const half = document.getElementById("classSplitHalf");
+    const allA = document.getElementById("classSplitAllA");
+    const allB = document.getElementById("classSplitAllB");
+    [half, allA, allB].forEach((button) => {
+      if (!button) return;
+      button.disabled = !ready;
+      button.title = ready ? "" : "Enter both stream names first";
+    });
+    if (half) half.classList.toggle("is-on", ready && classSplitBulk === "half");
+    if (allA) allA.classList.toggle("is-on", ready && classSplitBulk === "a");
+    if (allB) allB.classList.toggle("is-on", ready && classSplitBulk === "b");
+  }
+
+  function clearSplitSides() {
+    classSplitSides = new Map();
+  }
+
+  function assignSplitSide(which) {
+    classSplitLearners.forEach((learner) => {
+      classSplitSides.set(learner.id, which);
+    });
+    renderSplitLearners();
+  }
+
+  function toggleSplitBulk(mode) {
+    if (!streamsNamed()) return;
+    if (classSplitBulk === mode) {
+      classSplitBulk = null;
+      clearSplitSides();
+      renderSplitLearners();
+      return;
+    }
+    classSplitBulk = mode;
+    if (mode === "half") assignSplitHalf();
+    else assignSplitSide(mode);
+  }
+
+  function assignSplitHalf() {
+    const ordered = classSplitLearners.slice().sort((left, right) => {
+      return String(left.fullname || "").localeCompare(String(right.fullname || ""));
+    });
+    const midpoint = Math.ceil(ordered.length / 2);
+    ordered.forEach((learner, index) => {
+      classSplitSides.set(learner.id, index < midpoint ? "a" : "b");
+    });
+    renderSplitLearners();
+  }
+
+  function openClassSplit(gradeName) {
+    if (!classSplitModal) return;
+    setClassSplitMode("edit");
+    classSplitTitle.textContent = "Split this class?";
+    classSplitSubtitle.textContent = "Marks, attendance, and earlier years stay as they are";
+    classSplitTarget.textContent = gradeName;
+    classSplitStreamA.value = "";
+    classSplitStreamB.value = "";
+    classSplitSearch.value = "";
+    showSplitNote("", "");
+    classSplitLearners = [];
+    classSplitSides = new Map();
+    classSplitBulk = null;
+    renderSplitLearners();
+    classSplitModal.show();
+  }
+
+  if (container && classSplitModal) {
+    container.addEventListener("click", function (event) {
+      const button = event.target.closest(".split-grade-btn");
+      if (!button) return;
+      const gradeName = button.dataset.gradeName || "this class";
+      pendingClassSplit = {
+        branchId: button.dataset.branch,
+        gradeId: button.dataset.grade,
+        gradeName,
+      };
+      const loadToken = ++classSplitLoadToken;
+      const requested = pendingClassSplit;
+      openClassSplit(gradeName);
+      classSplitList.innerHTML = '<div class="class-split-empty">Loading learners…</div>';
+      fetch(
+        `/admin/grades/${requested.gradeId}/split-roster?branch_id=${requested.branchId}`
+      )
+        .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+          if (loadToken !== classSplitLoadToken) return;
+          if (!ok) {
+            setClassSplitMode("blocked");
+            classSplitTitle.textContent = "This class was not split";
+            classSplitSubtitle.textContent = "Nothing was changed";
+            showSplitNote(data.error || "This class cannot be split.", "");
+            return;
+          }
+          classSplitLearners = data.learners || [];
+          classSplitSides = new Map();
+          classSplitBulk = null;
+          renderSplitLearners();
+        })
+        .catch(() => {
+          if (loadToken !== classSplitLoadToken) return;
+          setClassSplitMode("blocked");
+          classSplitTitle.textContent = "Could not load learners";
+          classSplitSubtitle.textContent = "Nothing was changed";
+          showSplitNote("The class list could not be loaded.", "");
+        });
+    });
+
+    classSplitStreamA.addEventListener("input", renderSplitLearners);
+    classSplitStreamB.addEventListener("input", renderSplitLearners);
+    classSplitSearch.addEventListener("input", renderSplitLearners);
+    document.getElementById("classSplitHalf").addEventListener("click", function () {
+      toggleSplitBulk("half");
+    });
+    document.getElementById("classSplitAllA").addEventListener("click", function () {
+      toggleSplitBulk("a");
+    });
+    document.getElementById("classSplitAllB").addEventListener("click", function () {
+      toggleSplitBulk("b");
+    });
+
+    classSplitSave.addEventListener("click", function () {
+      if (!pendingClassSplit || classSplitSave.disabled) return;
+      const streamA = (classSplitStreamA.value || "").trim();
+      const streamB = (classSplitStreamB.value || "").trim();
+      if (!streamA || !streamB) {
+        showSplitNote("Enter both stream names before splitting.", "Nothing was changed.");
+        return;
+      }
+      if (streamA.toLowerCase() === streamB.toLowerCase()) {
+        showSplitNote("The two streams need different names.", "Nothing was changed.");
+        return;
+      }
+      if (!classSplitLearners.length) {
+        showSplitNote("This class has no learners to place.", "Nothing was changed.");
+        return;
+      }
+      const unplaced = classSplitLearners.filter((learner) => {
+        const side = classSplitSides.get(learner.id);
+        return side !== "a" && side !== "b";
+      });
+      if (unplaced.length) {
+        showSplitNote(
+          "Place every learner in one stream before splitting.",
+          "Click a stream again to clear it, then choose again."
+        );
+        return;
+      }
+
+      const payload = {
+        branch_id: pendingClassSplit.branchId,
+        grade_id: pendingClassSplit.gradeId,
+        stream_a: streamA,
+        stream_b: streamB,
+        assignments: classSplitLearners.map((learner) => ({
+          student_id: learner.id,
+          stream: classSplitSides.get(learner.id) === "b" ? streamB : streamA,
+        })),
+      };
+
+      classSplitSave.disabled = true;
+      classSplitSave.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span>Splitting';
+
+      fetch("/admin/grades/split", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok) {
+            classSplitReloadOnClose = false;
+            setClassSplitMode("edit");
+            showSplitNote(data.error || "The class was not split.", "Nothing was changed.");
+            return;
+          }
+          classSplitReloadOnClose = true;
+          setClassSplitMode("success");
+          classSplitTitle.textContent = "Class split";
+          classSplitSubtitle.textContent = "Learners keep their records";
+          classSplitTarget.textContent = data.target || pendingClassSplit.gradeName;
+          showSplitNote(data.message || "The class was split.", "");
+        })
+        .catch(() => {
+          classSplitReloadOnClose = false;
+          setClassSplitMode("edit");
+          showSplitNote("The request failed. Nothing was changed.", "");
+        });
+    });
+
+    classSplitModalEl.addEventListener("hidden.bs.modal", function () {
+      classSplitLoadToken += 1;
+      pendingClassSplit = null;
+      if (classSplitReloadOnClose) {
+        classSplitReloadOnClose = false;
         refreshAcademicData();
       }
     });

@@ -47,6 +47,13 @@ def live_students_query(branch_id, class_id, stream=None):
 
 
 def enrolled_students_query(branch_id, class_id, year, stream=None):
+    """
+    Learners saved in this class for this year.
+
+    A year recorded before the class had streams has a blank stream on
+    every row. Asking for a stream that year still returns that whole
+    class, so the old list is not emptied by a later split.
+    """
     query = (
         Student.query.join(
             StudentEnrollment, StudentEnrollment.student_id == Student.id
@@ -57,9 +64,20 @@ def enrolled_students_query(branch_id, class_id, year, stream=None):
             StudentEnrollment.year == int(year),
         )
     )
-    if stream:
-        query = query.filter(StudentEnrollment.stream == stream)
-    return query.order_by(Student.fullname.asc(), Student.admission_number.asc())
+    ordered = query.order_by(Student.fullname.asc(), Student.admission_number.asc())
+    stream = (stream or "").strip()
+    if not stream:
+        return ordered
+    placed = ordered.filter(StudentEnrollment.stream == stream)
+    if placed.first() is not None:
+        return placed
+    has_named_stream = query.filter(
+        StudentEnrollment.stream.isnot(None),
+        StudentEnrollment.stream != "",
+    ).first()
+    if has_named_stream is not None:
+        return placed
+    return ordered
 
 
 def class_year_has_enrollments(branch_id, class_id, year):

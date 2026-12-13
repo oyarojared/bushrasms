@@ -29,6 +29,7 @@ from ..services.grades import (
     live_class_name,
     sort_grade_records,
 )
+from ..services.class_split import exam_paper_for_stream, exam_papers_for_stream
 from ..services.promotion import (
     cohort_for_exam,
     enrolled_students_query,
@@ -346,11 +347,16 @@ def api_subjects():
         if not current_user.is_admin:
             query = query.filter(Lesson.teacher_id == current_user.id)
 
-        # Stream filtering — omit filter when "All" streams selected
+        # A stream with no lessons of its own still uses the lessons
+        # saved when the class was one group.
         if stream:
-            query = query.filter(Lesson.stream == stream)
-
-        lessons = query.order_by(Subject.name).all()
+            lessons = query.filter(Lesson.stream == stream).order_by(Subject.name).all()
+            if not lessons:
+                lessons = query.filter(
+                    db.or_(Lesson.stream.is_(None), Lesson.stream == "")
+                ).order_by(Subject.name).all()
+        else:
+            lessons = query.order_by(Subject.name).all()
 
         seen_subject_ids = set()
         subjects = []
@@ -393,13 +399,9 @@ def _subject_entry_students(branch_id, class_id, subject_id, exam_id, stream):
             .all()
         )
 
-    paper = ExamPaper.query.filter_by(
-        exam_id=exam_id,
-        branch_id=branch_id,
-        class_id=class_id,
-        stream=stream,
-        subject_id=subject_id,
-    ).first()
+    paper = exam_paper_for_stream(
+        exam_id, branch_id, class_id, subject_id, stream
+    )
     marks_map = {}
     if paper:
         marks_map = {
@@ -500,14 +502,12 @@ def save_exam_marks():
         return jsonify({"error": "Teachers can no longer save marks. The entry deadline has passed."}), 403
 
     try:
-        # 1. Get or create exam paper
-        paper = ExamPaper.query.filter_by(
-            exam_id=exam_id,
-            branch_id=branch_id,
-            class_id=class_id,
-            stream=stream,
-            subject_id=subject_id
-        ).first()
+        # Reuse the undivided paper when this stream does not have one yet,
+        # so a split does not hide marks already saved for the class.
+        stream = _normalize_exam_stream(stream)
+        paper = exam_paper_for_stream(
+            exam_id, branch_id, class_id, subject_id, stream
+        )
 
         if not paper:
             has_value = any(
@@ -897,7 +897,10 @@ def _teacher_lesson_subject_ids(branch_id, class_id, stream, teacher_id):
         teacher_id=teacher_id,
     )
     if stream:
-        query = query.filter_by(stream=stream)
+        streamed = query.filter_by(stream=stream).all()
+        if streamed:
+            return {row.subject_id for row in streamed if row.subject_id}
+        query = query.filter(db.or_(Lesson.stream.is_(None), Lesson.stream == ""))
     return {row.subject_id for row in query.all() if row.subject_id}
 
 
@@ -1024,12 +1027,13 @@ def api_exam_learner_subjects():
             .all()
         )
         subject_by_id = {subject.id: subject for subject in subjects}
-        papers = ExamPaper.query.filter_by(
-            exam_id=exam_id,
-            branch_id=branch_id,
-            class_id=class_id,
-            stream=paper_stream,
-        ).filter(ExamPaper.subject_id.in_(subject_ids_for_papers)).all()
+        papers = exam_papers_for_stream(
+            exam_id,
+            branch_id,
+            class_id,
+            paper_stream,
+            subject_ids_for_papers,
+        )
         paper_by_subject = {paper.subject_id: paper for paper in papers}
         marks_by_paper = {}
         if papers:
@@ -1132,13 +1136,9 @@ def save_exam_learner_marks():
                 continue
 
             marks = item.get("marks")
-            paper = ExamPaper.query.filter_by(
-                exam_id=exam_id,
-                branch_id=branch_id,
-                class_id=class_id,
-                stream=paper_stream,
-                subject_id=subject_id,
-            ).first()
+            paper = exam_paper_for_stream(
+                exam_id, branch_id, class_id, subject_id, paper_stream
+            )
 
             if _mark_is_cleared(marks):
                 if paper and _delete_student_exam_mark(paper.id, student.id):
@@ -1280,19 +1280,9 @@ def api_exam_students_with_grades():
         students = students_query.all()
 
         # -------------------- Fetch exam paper (STREAM-SAFE) --------------------
-        paper_query = ExamPaper.query.filter_by(
-            exam_id=exam_id,
-            branch_id=branch_id,
-            class_id=class_id,
-            subject_id=subject_id
+        paper = exam_paper_for_stream(
+            exam_id, branch_id, class_id, subject_id, stream
         )
-
-        if stream:
-            paper_query = paper_query.filter(ExamPaper.stream == stream)
-        else:
-            paper_query = paper_query.filter(ExamPaper.stream.is_(None))
-
-        paper = paper_query.first()
 
         # -------------------- Fetch marks --------------------
         marks_map = {}
@@ -1403,18 +1393,9 @@ def api_exam_students_with_grades_all_subjects():
         subject_map = {s.id: s for s in subjects}
 
         # -------------------- Exam Papers --------------------
-        papers_query = ExamPaper.query.filter_by(
-            exam_id=exam_id,
-            branch_id=branch_id,
-            class_id=class_id
-        ).filter(ExamPaper.subject_id.in_(subject_ids))
-
-        if stream:
-            papers_query = papers_query.filter_by(stream=stream)
-        else:
-            papers_query = papers_query.filter(ExamPaper.stream.is_(None))
-
-        papers = papers_query.all()
+        papers = exam_papers_for_stream(
+            exam_id, branch_id, class_id, stream, subject_ids
+        )
         paper_map = {(p.subject_id): p for p in papers}
 
         # -------------------- Marks --------------------
@@ -1434,9 +1415,13 @@ def api_exam_students_with_grades_all_subjects():
         ).filter(Lesson.subject_id.in_(subject_ids))
 
         if stream:
-            lessons_query = lessons_query.filter_by(stream=stream)
-
-        lessons = lessons_query.all()
+            lessons = lessons_query.filter_by(stream=stream).all()
+            if not lessons:
+                lessons = lessons_query.filter(
+                    db.or_(Lesson.stream.is_(None), Lesson.stream == "")
+                ).all()
+        else:
+            lessons = lessons_query.all()
         lesson_map = {l.subject_id: l for l in lessons}
 
         teacher_ids = [l.teacher_id for l in lessons if l.teacher_id]
@@ -1500,21 +1485,9 @@ def api_exam_students_with_grades_all_subjects():
                 }
                 subjects_data.append(subject_row)
 
-            class_teacher_query = ClassTeacher.query.filter_by(
-                branch_id=branch_id,
-                class_id=class_id,
+            class_teacher_record = find_class_teacher_assignment(
+                branch_id, class_id, s.stream
             )
-            if s.stream:
-                class_teacher_query = class_teacher_query.filter_by(stream=s.stream)
-            else:
-                class_teacher_query = class_teacher_query.filter(
-                    db.or_(
-                        ClassTeacher.stream.is_(None),
-                        ClassTeacher.stream == "",
-                    )
-                )
-
-            class_teacher_record = class_teacher_query.first()
             class_teacher_name = "Not assigned"
             if class_teacher_record and class_teacher_record.teacher:
                 teacher = class_teacher_record.teacher
@@ -1604,11 +1577,14 @@ def api_students_by_subject():
             subject_id=subject_id
         )
 
-        # Only filter by stream when a specific stream is selected
         if stream:
-            lesson_query = lesson_query.filter_by(stream=stream)
-
-        lesson = lesson_query.first()
+            lesson = lesson_query.filter_by(stream=stream).first()
+            if lesson is None:
+                lesson = lesson_query.filter(
+                    db.or_(Lesson.stream.is_(None), Lesson.stream == "")
+                ).first()
+        else:
+            lesson = lesson_query.first()
         subject_name = Subject.query.get(subject_id).name if Subject.query.get(subject_id) else "N/A"
         class_row = BranchClasses.query.get(class_id)
         class_name = live_class_name(class_row.grade_form) if class_row else "N/A"
@@ -1620,22 +1596,9 @@ def api_students_by_subject():
             if teacher:
                 teacher_name = f"{teacher.title} {teacher.fullname}" 
 
-        class_teacher_query = ClassTeacher.query.filter(
-            ClassTeacher.branch_id == branch_id,
-            ClassTeacher.class_id == class_id
+        class_teacher_record = find_class_teacher_assignment(
+            branch_id, class_id, stream
         )
-
-        if stream:
-            class_teacher_query = class_teacher_query.filter(ClassTeacher.stream == stream)
-        else:
-            class_teacher_query = class_teacher_query.filter(
-                db.or_(
-                    ClassTeacher.stream.is_(None),
-                    ClassTeacher.stream == ""
-                )
-            )
-
-        class_teacher_record = class_teacher_query.first()
         class_teacher_name = "Not assigned"
         if class_teacher_record and class_teacher_record.teacher:
             class_teacher = class_teacher_record.teacher

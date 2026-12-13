@@ -6,6 +6,12 @@ from ....modals.branches_db import BranchClasses, Branch
 from .. import admin_bp
 from ..forms.branches_forms import (AddBranchForm, BranchesList,
                                     ExtendedBranchForm)
+from ..services.class_split import (
+    ClassSplitError,
+    split_block_reason,
+    split_class,
+    split_roster,
+)
 from ..services.grades import (
     create_class,
     is_archived_class_name,
@@ -626,3 +632,51 @@ def rename_stream():
         db.session.rollback()
         current_app.logger.exception("Failed to rename stream")
         return jsonify({"error": "Failed to rename stream."}), 500
+
+
+@admin_bp.route("/grades/<int:grade_id>/split-roster", methods=["GET"])
+@login_required
+def grade_split_roster(grade_id):
+    branch_id = request.args.get("branch_id", type=int)
+    grade, error = _load_managed_class({
+        "branch_id": branch_id,
+        "grade_id": grade_id,
+    })
+    if error:
+        return error
+
+    reason = split_block_reason(grade)
+    if reason:
+        return jsonify({"error": reason}), 409
+
+    return jsonify({
+        "grade_form": live_class_name(grade.grade_form) or grade.grade_form,
+        "learners": split_roster(grade),
+    })
+
+
+@admin_bp.route("/grades/split", methods=["POST"])
+@login_required
+def split_grade():
+    posted = request.get_json(silent=True) or {}
+    grade, error = _load_managed_class(posted)
+    if error:
+        return error
+
+    try:
+        result = split_class(
+            grade,
+            posted.get("stream_a"),
+            posted.get("stream_b"),
+            posted.get("assignments"),
+        )
+        db.session.commit()
+    except ClassSplitError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), exc.status
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to split class")
+        return jsonify({"error": "Failed to split the class."}), 500
+
+    return jsonify(result), 200

@@ -486,7 +486,15 @@ def _projects_for_slot(slot):
     )
     stream = slot["stream"] or None
     if stream:
-        query = query.filter(CbeProject.stream == stream)
+        # Projects saved before a split have no stream. Keep them visible
+        # on each stream of that class.
+        query = query.filter(
+            or_(
+                CbeProject.stream == stream,
+                CbeProject.stream.is_(None),
+                CbeProject.stream == "",
+            )
+        )
     else:
         query = query.filter(or_(CbeProject.stream.is_(None), CbeProject.stream == ""))
     return query
