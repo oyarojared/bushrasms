@@ -539,55 +539,68 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
             <div class="row g-3">
               <!-- School -->
               <div class="col-md-6 col-lg-3" data-school-picker>
-                <label for="results-branch" class="form-label results-label">
-                  <i class="bi bi-house-door me-1"></i>School
-                </label>
-                <select
-                  id="results-branch"
-                  class="form-select form-select-sm"
-                ></select>
+                <label for="results-branch" class="form-label results-label">School</label>
+                <div class="field-icon">
+                  <i class="bi bi-house-door" aria-hidden="true"></i>
+                  <select
+                    id="results-branch"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
               <!-- Grade/Class -->
               <div class="col-md-6 col-lg-3">
-                <label for="results-grade" class="form-label results-label">
-                  <i class="bi bi-building me-1"></i>Grade / Class
-                </label>
-                <select
-                  id="results-grade"
-                  class="form-select form-select-sm"
-                ></select>
+                <label for="results-grade" class="form-label results-label">Grade / Class</label>
+                <div class="field-icon">
+                  <i class="bi bi-building" aria-hidden="true"></i>
+                  <select
+                    id="results-grade"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
-              <!-- Stream -->
-              <div class="col-md-6 col-lg-3">
-                <label for="results-stream" class="form-label results-label">
-                  <i class="bi bi-list-ul me-1"></i>Stream
-                </label>
-                <select id="results-stream" class="form-select form-select-sm">
-                  <option value="">All</option>
-                </select>
+              <div class="col-md-6 col-lg-2">
+                <label for="results-year" class="form-label results-label">Year</label>
+                <div class="field-icon">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                  <select id="results-year" class="form-select form-select-sm">
+                    <option value="">Current class</option>
+                  </select>
+                </div>
               </div>
 
-              <!-- Exam -->
-              <div class="col-md-6 col-lg-3">
-                <label for="results-exam" class="form-label results-label">
-                  <i class="bi bi-journal-text me-1"></i>Exam
-                </label>
-                <select id="results-exam" class="form-select form-select-sm">
-                  <option value="">--Select Exam--</option>
-                </select>
+              <div class="col-md-6 col-lg-2">
+                <label for="results-stream" class="form-label results-label">Stream</label>
+                <div class="field-icon">
+                  <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                  <select id="results-stream" class="form-select form-select-sm">
+                    <option value="">All</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-6 col-lg-2">
+                <label for="results-exam" class="form-label results-label">Exam</label>
+                <div class="field-icon">
+                  <i class="bi bi-journal-text" aria-hidden="true"></i>
+                  <select id="results-exam" class="form-select form-select-sm">
+                    <option value="">--Select Exam--</option>
+                  </select>
+                </div>
               </div>
 
               <!-- Subject (hidden) -->
               <div class="col-md-3 d-none">
-                <label for="results-subject" class="form-label results-label">
-                  <i class="bi bi-book me-1"></i>Subject
-                </label>
-                <select
-                  id="results-subject"
-                  class="form-select form-select-sm"
-                ></select>
+                <label for="results-subject" class="form-label results-label">Subject</label>
+                <div class="field-icon">
+                  <i class="bi bi-book" aria-hidden="true"></i>
+                  <select
+                    id="results-subject"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
             </div>
 
@@ -781,20 +794,26 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
                 <label class="form-label marksheet-label" for="marksheet-branch"
                   >School</label
                 >
-                <select
-                  id="marksheet-branch"
-                  class="form-select form-select-sm"
-                ></select>
+                <div class="field-icon">
+                  <i class="bi bi-house-door" aria-hidden="true"></i>
+                  <select
+                    id="marksheet-branch"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
               <div class="col-md-6 col-lg-3">
                 <label class="form-label marksheet-label" for="marksheet-grade"
                   >Grade / Class</label
                 >
-                <select
-                  id="marksheet-grade"
-                  class="form-select form-select-sm"
-                ></select>
+                <div class="field-icon">
+                  <i class="bi bi-building" aria-hidden="true"></i>
+                  <select
+                    id="marksheet-grade"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
               <div
@@ -804,12 +823,15 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
                 <label class="form-label marksheet-label" for="marksheet-stream"
                   >Stream</label
                 >
-                <select
-                  id="marksheet-stream"
-                  class="form-select form-select-sm"
-                >
-                  <option value="">All</option>
-                </select>
+                <div class="field-icon">
+                  <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                  <select
+                    id="marksheet-stream"
+                    class="form-select form-select-sm"
+                  >
+                    <option value="">All</option>
+                  </select>
+                </div>
               </div>
 
               <div class="col-md-6 col-lg-3 d-none" id="marksheet-subject-wrapper">
@@ -818,10 +840,13 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
                   for="marksheet-subject"
                   >Subject</label
                 >
-                <select
-                  id="marksheet-subject"
-                  class="form-select form-select-sm"
-                ></select>
+                <div class="field-icon">
+                  <i class="bi bi-book" aria-hidden="true"></i>
+                  <select
+                    id="marksheet-subject"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
               <div class="col-md-6 col-lg-3 d-flex align-items-end">
                 <button
@@ -863,39 +888,55 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
           <div class="card-body pt-0">
             <div class="row g-3 align-items-end">
               <div class="col-md-6 col-lg-3" data-school-picker>
-                <label class="form-label bs-label" for="bs-branch"
-                  >School</label
-                >
-                <select
-                  id="bs-branch"
-                  class="form-select form-select-sm"
-                ></select>
+                <label class="form-label bs-label" for="bs-branch">School</label>
+                <div class="field-icon">
+                  <i class="bi bi-house-door" aria-hidden="true"></i>
+                  <select
+                    id="bs-branch"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
               <div class="col-md-6 col-lg-3">
-                <label class="form-label bs-label" for="bs-grade"
-                  >Grade / Form</label
-                >
-                <select
-                  id="bs-grade"
-                  class="form-select form-select-sm"
-                ></select>
+                <label class="form-label bs-label" for="bs-grade">Grade / Form</label>
+                <div class="field-icon">
+                  <i class="bi bi-building" aria-hidden="true"></i>
+                  <select
+                    id="bs-grade"
+                    class="form-select form-select-sm"
+                  ></select>
+                </div>
               </div>
 
-              <div class="col-md-6 col-lg-3">
-                <label class="form-label bs-label" for="bs-stream"
-                  >Stream</label
-                >
-                <select id="bs-stream" class="form-select form-select-sm">
-                  <option value="">All</option>
-                </select>
+              <div class="col-md-6 col-lg-2">
+                <label class="form-label bs-label" for="bs-year">Year</label>
+                <div class="field-icon">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                  <select id="bs-year" class="form-select form-select-sm">
+                    <option value="">Current class</option>
+                  </select>
+                </div>
               </div>
 
-              <div class="col-md-6 col-lg-3">
+              <div class="col-md-6 col-lg-2">
+                <label class="form-label bs-label" for="bs-stream">Stream</label>
+                <div class="field-icon">
+                  <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                  <select id="bs-stream" class="form-select form-select-sm">
+                    <option value="">All</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-md-6 col-lg-2">
                 <label class="form-label bs-label" for="bs-exam">Exam</label>
-                <select id="bs-exam" class="form-select form-select-sm">
-                  <option value="">--Select Exam--</option>
-                </select>
+                <div class="field-icon">
+                  <i class="bi bi-journal-text" aria-hidden="true"></i>
+                  <select id="bs-exam" class="form-select form-select-sm">
+                    <option value="">--Select Exam--</option>
+                  </select>
+                </div>
               </div>
 
               <div class="col-12 col-lg-auto ms-lg-auto d-flex justify-content-end">
@@ -2658,6 +2699,26 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
     margin-bottom: 0.35rem;
   }
 
+  .field-icon {
+    position: relative;
+  }
+
+  .field-icon > i {
+    position: absolute;
+    left: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #ff7979;
+    font-size: 0.85rem;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .field-icon > .form-select {
+    padding-left: 2rem;
+  }
+
   .results-actions {
     display: flex;
     flex-wrap: wrap;
@@ -4197,39 +4258,78 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
   .bs-document {
     width: 100%;
     max-width: 1100px;
+    min-width: 0;
   }
 
   .bs-doc-header {
     margin-bottom: 0.85rem;
-    padding: 0.75rem 0.9rem;
+    padding: 1rem 1.1rem 0.85rem;
     border: 1px solid #e9ecef;
-    border-radius: 10px;
+    border-radius: 12px;
     background: #fff;
     text-align: center;
   }
 
-  .bs-school-name {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #212529;
+  .bs-masthead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
   }
 
-  .bs-doc-subtitle {
-    margin: 0.25rem 0 0.45rem;
+  .bs-school-logo-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid #e4e8ec;
+    border-radius: 8px;
+    background: #fafbfc;
+    overflow: hidden;
+  }
+
+  .bs-school-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .bs-school-name {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #495057;
+    line-height: 1.25;
+  }
+
+  .bs-exam-title {
+    margin: 0.55rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 400;
+    color: #6c757d;
+  }
+
+  .bs-sitting {
+    margin: 0.15rem 0 0;
     font-size: 0.78rem;
     color: #6c757d;
   }
 
   .bs-doc-meta {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.35rem 0.65rem;
-    font-size: 0.72rem;
-    color: #495057;
+    gap: 0.35rem 1rem;
+    margin-top: 0.7rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid #f0f2f4;
+    font-size: 0.75rem;
+    color: #6c757d;
   }
 
   .bs-doc-meta strong {
@@ -4238,7 +4338,7 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
 
   .bs-stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.65rem;
     margin-bottom: 0.85rem;
   }
@@ -4342,6 +4442,8 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
     border-radius: 10px;
     background: #fff;
     overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .bs-section-header {
@@ -4384,6 +4486,8 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
 
   .bs-section-body {
     padding: 0.75rem;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .bs-analysis-layout {
@@ -4738,16 +4842,25 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
   }
 
   .bs-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow: auto;
     max-height: 520px;
     border: 1px solid #dee2e6;
     border-radius: 8px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: none;
   }
 
   .bs-table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
     margin: 0;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.72rem;
     table-layout: auto;
   }
@@ -4756,8 +4869,11 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
     position: sticky;
     top: 0;
     z-index: 2;
+    box-sizing: border-box;
     padding: 0.4rem 0.35rem;
-    border: 1px solid #495057;
+    border-color: #495057;
+    border-style: solid;
+    border-width: 1px 1px 1px 0;
     background: #343a40;
     color: #fff;
     font-size: 0.67rem;
@@ -4767,30 +4883,102 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
     white-space: nowrap;
   }
 
+  .bs-table thead th:first-child,
+  .bs-table tbody td:first-child {
+    border-left-width: 1px;
+  }
+
+  .bs-col-adm,
+  .bs-col-name {
+    position: -webkit-sticky;
+    position: sticky;
+    background-clip: padding-box;
+  }
+
+  .bs-table thead th.bs-col-adm,
+  .bs-table tbody td.bs-col-adm {
+    left: 0;
+    width: 4.6rem;
+    min-width: 4.6rem;
+    max-width: 4.6rem;
+    z-index: 3;
+  }
+
+  .bs-table thead th.bs-col-name,
+  .bs-table tbody td.bs-col-name {
+    left: 4.6rem;
+    min-width: 9rem;
+    z-index: 3;
+    box-shadow: 6px 0 8px -6px rgba(33, 37, 41, 0.45);
+  }
+
+  .bs-table thead th.bs-col-adm,
+  .bs-table thead th.bs-col-name {
+    z-index: 4;
+    background: #343a40;
+  }
+
   .bs-table thead th .bs-teacher {
     display: block;
     margin-top: 0.15rem;
-    font-size: 0.6rem;
+    font-size: 0.5rem;
     font-weight: 500;
+    line-height: 1.15;
     color: #ffc107;
   }
 
-  .bs-table tbody td {
-    padding: 0.32rem 0.35rem;
-    border: 1px solid #e9ecef;
-    text-align: center;
-    vertical-align: middle;
+  .bs-table thead th.bs-col-subject,
+  .bs-table tbody td.bs-col-subject {
+    width: 4.35rem;
+    min-width: 4.35rem;
+    max-width: 4.35rem;
   }
 
-  .bs-table tbody tr:nth-child(even) {
+  .bs-table thead th.bs-col-subject {
+    padding: 0.3rem 0.2rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.15;
+    vertical-align: bottom;
+  }
+
+  .bs-table thead th .bs-subject-name,
+  .bs-table td.bs-col-subject .bs-mark-value,
+  .bs-table td.bs-col-subject .bs-grade-pill {
+    display: block;
+  }
+
+  .bs-table thead th .bs-subject-name {
+    color: #fff;
+    font-size: 0.58rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .bs-table td.bs-col-subject .bs-grade-pill {
+    margin-top: 0.12rem;
+  }
+
+  .bs-table tbody td {
+    box-sizing: border-box;
+    padding: 0.32rem 0.35rem;
+    border-color: #e9ecef;
+    border-style: solid;
+    border-width: 0 1px 1px 0;
+    text-align: center;
+    vertical-align: middle;
+    background: #fff;
+  }
+
+  .bs-table tbody tr:nth-child(even) td {
     background: #fafbfc;
   }
 
-  .bs-table tbody tr.bs-row-risk {
+  .bs-table tbody tr.bs-row-risk td {
     background: #fff5f5;
   }
 
-  .bs-table .bs-col-name {
+  .bs-table tbody td.bs-col-name {
     text-align: left;
     font-weight: 600;
     color: #252a2f;
@@ -4879,6 +5067,47 @@ render_flash_messages, sidebar, form_input %} {% block side_nav %}
 
     .bs-action-bar {
       flex-direction: column;
+    }
+
+    #broadsheet,
+    #broadsheet .bs-document,
+    #broadsheet .bs-section,
+    #broadsheet .bs-section-body,
+    #broadsheet .bs-table-wrap {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    #broadsheet .bs-table-wrap {
+      height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom, 0px));
+      overflow: auto;
+      touch-action: none;
+    }
+
+    #broadsheet .bs-table {
+      font-size: 0.62rem;
+    }
+
+    #broadsheet .bs-table thead th.bs-col-adm,
+    #broadsheet .bs-table tbody td.bs-col-adm {
+      width: 3.1rem;
+      min-width: 3.1rem;
+      max-width: 3.1rem;
+      padding-left: 0.2rem;
+      padding-right: 0.2rem;
+    }
+
+    #broadsheet .bs-table thead th.bs-col-name,
+    #broadsheet .bs-table tbody td.bs-col-name {
+      left: 3.1rem;
+      width: 6.5rem;
+      min-width: 6.5rem;
+      max-width: 6.5rem;
+      font-size: 0.62rem;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 </style>

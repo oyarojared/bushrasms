@@ -12,7 +12,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 from ....modals import db
-from ....modals.assessment_db import Exam
+from ....modals.assessment_db import Exam, ExamPaper
 from ....modals.branches_db import Branch, BranchClasses
 from ....modals.students_db import Student, StudentEnrollment
 from .grades import format_grade_form, is_archived_class_name, live_class_name, sort_grade_list
@@ -121,6 +121,97 @@ def exam_uses_saved_cohort(branch_id, class_id, exam):
     if live_year is None:
         return True
     return int(exam.year) < live_year
+
+
+def partition_class_exams(branch_id, class_id, exams, year=None):
+    """
+    Current-class exams, or one saved year's exams.
+
+    A year the class has already left stays out of the current list.
+    Pass that year to read its own record.
+    """
+    saved_years = sorted(
+        {
+            int(exam.year)
+            for exam in exams
+            if getattr(exam, "year", None)
+            and exam_uses_saved_cohort(branch_id, class_id, exam)
+        },
+        reverse=True,
+    )
+    if year:
+        year = int(year)
+        chosen = [
+            exam
+            for exam in exams
+            if getattr(exam, "year", None) and int(exam.year) == year
+        ]
+    else:
+        chosen = [
+            exam
+            for exam in exams
+            if not exam_uses_saved_cohort(branch_id, class_id, exam)
+        ]
+    return chosen, saved_years
+
+
+def exams_for_class(branch_id, class_id, year=None):
+    """Exams with papers for this class, limited to the current or saved year."""
+    exams = (
+        Exam.query.join(ExamPaper, ExamPaper.exam_id == Exam.id)
+        .filter(
+            ExamPaper.branch_id == branch_id,
+            ExamPaper.class_id == class_id,
+        )
+        .distinct()
+        .order_by(Exam.year.desc(), Exam.term.desc(), Exam.name.asc())
+        .all()
+    )
+    return partition_class_exams(branch_id, class_id, exams, year=year)
+
+
+def streams_for_class_year(branch_id, class_id, year=None):
+    """
+    Stream names for the list on screen.
+
+    The current class uses the names it has now. A saved year uses the
+    names recorded on that year's enrollments and exam papers.
+    """
+    if not year:
+        grade = db.session.get(BranchClasses, class_id)
+        raw = grade.streams if grade is not None else []
+        if isinstance(raw, str):
+            raw = [part.strip() for part in raw.split(",")]
+        names = []
+        for item in raw or []:
+            text = str(item or "").strip()
+            if text and text.casefold() not in {"all", "null", "none", "unassigned"}:
+                names.append(text)
+        return names
+
+    labels = set()
+    enrollment_rows = (
+        db.session.query(StudentEnrollment.stream)
+        .filter_by(branch_id=branch_id, class_id=class_id, year=int(year))
+        .distinct()
+        .all()
+    )
+    paper_rows = (
+        db.session.query(ExamPaper.stream)
+        .join(Exam, Exam.id == ExamPaper.exam_id)
+        .filter(
+            ExamPaper.branch_id == branch_id,
+            ExamPaper.class_id == class_id,
+            Exam.year == int(year),
+        )
+        .distinct()
+        .all()
+    )
+    for (stream,) in list(enrollment_rows) + list(paper_rows):
+        text = str(stream or "").strip()
+        if text and text.casefold() not in {"all", "null", "none", "unassigned"}:
+            labels.add(text)
+    return sorted(labels, key=str.casefold)
 
 
 def attach_year_placement(students, year):

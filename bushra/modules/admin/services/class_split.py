@@ -260,6 +260,166 @@ def split_class(grade, stream_a, stream_b, assignments):
     }
 
 
+def join_block_reason(grade):
+    if grade is None:
+        return "Grade not found."
+    if is_archived_class_name(grade.grade_form):
+        return "Hidden classes cannot be joined."
+    if not existing_stream_names(grade):
+        return "This class has no streams to join."
+    return None
+
+
+def _agreed_teacher(rows, stream_names, label_of):
+    """One teacher only when every current stream has that same teacher."""
+    by_stream = {}
+    for row in rows:
+        by_stream.setdefault(label_of(row), set()).add(row.teacher_id)
+    agreed = set()
+    for name in stream_names:
+        teachers = {teacher_id for teacher_id in by_stream.get(name, set()) if teacher_id}
+        if len(teachers) != 1:
+            return None
+        agreed |= teachers
+    if len(agreed) != 1:
+        return None
+    teacher_id = next(iter(agreed))
+    for label, teachers in by_stream.items():
+        if label in stream_names:
+            continue
+        others = {item for item in teachers if item}
+        if others and others != {teacher_id}:
+            return None
+    return teacher_id
+
+
+def _fold_lessons(grade, stream_names):
+    """One class lesson per subject. An unsettled teacher is left unassigned."""
+    rows = Lesson.query.filter_by(
+        branch_id=grade.branch_id,
+        class_id=grade.id,
+    ).all()
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row.subject_id, []).append(row)
+
+    open_subjects = 0
+    for lessons in grouped.values():
+        teacher_id = _agreed_teacher(
+            lessons,
+            stream_names,
+            lambda row: (row.stream or "").strip(),
+        )
+        if teacher_id is None:
+            open_subjects += 1
+            for lesson in lessons:
+                db.session.delete(lesson)
+            continue
+        keeper = lessons[0]
+        keeper.stream = None
+        keeper.teacher_id = teacher_id
+        for lesson in lessons[1:]:
+            db.session.delete(lesson)
+    return open_subjects
+
+
+def _fold_class_teachers(grade, stream_names):
+    rows = ClassTeacher.query.filter_by(
+        branch_id=grade.branch_id,
+        class_id=grade.id,
+    ).all()
+    if not rows:
+        return
+    names = set(stream_names)
+    named = [row for row in rows if (row.stream or "").strip() in names]
+    if named:
+        teacher_id = _agreed_teacher(
+            named,
+            stream_names,
+            lambda row: (row.stream or "").strip(),
+        )
+    else:
+        blank_teachers = {
+            row.teacher_id for row in rows if _blank(row.stream) and row.teacher_id
+        }
+        teacher_id = next(iter(blank_teachers)) if len(blank_teachers) == 1 else None
+    if teacher_id is None:
+        for row in rows:
+            db.session.delete(row)
+        return
+    keeper = next((row for row in rows if _blank(row.stream)), rows[0])
+    keeper.stream = None
+    keeper.teacher_id = teacher_id
+    for row in rows:
+        if row is not keeper:
+            db.session.delete(row)
+
+
+def _fold_roll_call_markers(grade, stream_names):
+    rows = RollCallMarker.query.filter_by(
+        branch_id=grade.branch_id,
+        class_id=grade.id,
+    ).all()
+    names = set(stream_names)
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row.teacher_id, []).append(row)
+    for group in grouped.values():
+        labels = {(row.stream or "").strip() for row in group}
+        keep = (not names) or names.issubset(labels) or "" in labels
+        if not keep:
+            for row in group:
+                db.session.delete(row)
+            continue
+        keeper = next((row for row in group if not (row.stream or "").strip()), group[0])
+        for row in group:
+            if row is not keeper:
+                db.session.delete(row)
+        db.session.flush()
+        keeper.stream = ""
+
+
+def join_class(grade):
+    """
+    Make a streamed class one group again.
+
+    The caller commits. Exam papers, marks, registers, and other years
+    stay on the stream they were recorded with. A subject whose streams
+    do not share one teacher is left with no teacher.
+    """
+    reason = join_block_reason(grade)
+    if reason:
+        raise ClassSplitError(reason, status=409)
+
+    stream_names = existing_stream_names(grade)
+    learners = live_students_query(grade.branch_id, grade.id).all()
+    for student in learners:
+        student.stream = None
+        _place_current_enrollment(student, grade, None)
+
+    open_subjects = _fold_lessons(grade, stream_names)
+    _fold_class_teachers(grade, stream_names)
+    _fold_roll_call_markers(grade, stream_names)
+
+    grade.streams = []
+    flag_modified(grade, "streams")
+
+    grade_name = live_class_name(grade.grade_form) or grade.grade_form
+    placed = len(learners)
+    learner_word = "learner" if placed == 1 else "learners"
+    message = f"{grade_name} is one class again. {placed} {learner_word} are in the class."
+    if open_subjects:
+        subject_word = "subject needs" if open_subjects == 1 else "subjects need"
+        message += f" {open_subjects} {subject_word} a teacher."
+    return {
+        "message": message,
+        "target": grade_name,
+        "streams": [],
+        "placed": placed,
+        "open_subjects": open_subjects,
+    }
+
+
 def exam_paper_for_stream(exam_id, branch_id, class_id, subject_id, stream):
     """
     The paper for this stream, or the undivided class paper when this
@@ -300,7 +460,17 @@ def exam_papers_for_stream(exam_id, branch_id, class_id, stream, subject_ids=Non
     rows = query.all()
     stream = (stream or "").strip()
     if not stream:
-        return [row for row in rows if _blank(row.stream)]
+        blank = {}
+        named = {}
+        for row in rows:
+            label = (row.stream or "").strip()
+            if not label:
+                blank.setdefault(row.subject_id, row)
+            else:
+                named.setdefault(row.subject_id, row)
+        chosen = dict(named)
+        chosen.update(blank)
+        return list(chosen.values())
 
     exact = {}
     blank = {}

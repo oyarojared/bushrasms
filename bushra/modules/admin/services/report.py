@@ -1117,6 +1117,40 @@ def get_report_card_data(branch_id, class_id, exam_id, stream=None, student_id=N
     return result
 
 
+def _logo_url(branch):
+    name = (getattr(branch, "logo", None) or "").strip()
+    if not name or "/" in name or "\\" in name or ".." in name:
+        return None
+    return f"/admin/media/passports/{name}"
+
+
+def _class_teacher_label(branch_id, class_id, stream):
+    from ..utils.class_teacher import find_class_teacher_assignment
+
+    row = find_class_teacher_assignment(branch_id, class_id, stream)
+    if row is None:
+        return None
+    teacher = row.teacher or db.session.get(Teacher, row.teacher_id)
+    if teacher is None:
+        return None
+    return f"{teacher.title or ''} {teacher.fullname or ''}".strip() or None
+
+
+def _broadsheet_heading(branch, exam, class_name, stream, class_teacher):
+    motto = (getattr(branch, "motto", None) or "").strip() if branch else ""
+    return {
+        "branch_name": branch.branch_name if branch else "N/A",
+        "motto": motto or None,
+        "logo_url": _logo_url(branch),
+        "exam_name": exam.name if exam else "N/A",
+        "exam_year": exam.year if exam else None,
+        "exam_term": exam.term if exam else None,
+        "class_name": class_name,
+        "stream": (stream or "").strip(),
+        "class_teacher": class_teacher or "Not assigned",
+    }
+
+
 def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
     """
     Service function that builds and returns broadsheet data.
@@ -1144,11 +1178,13 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
         normalized_form = normalize_form_name(class_name)
         is_844 = is_844_form(normalized_form)
 
-        exam_obj = ExamPaper.query.filter_by(exam_id=exam_id).first()
-        exam_name = exam_obj.exam.name if exam_obj and exam_obj.exam else "N/A"
+        exam = db.session.get(Exam, exam_id)
 
         branch = db.session.get(Branch, branch_id)
-        branch_name = branch.branch_name if branch else "N/A"
+        class_teacher = _class_teacher_label(branch_id, class_id, stream)
+        heading = _broadsheet_heading(
+            branch, exam, class_name, stream, class_teacher
+        )
 
         # -------------------- 2. Students --------------------
         students, saved_year = cohort_for_exam(
@@ -1160,11 +1196,9 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
             return {
                 "subjects": [],
                 "students": [],
-                "class_name": class_name,
-                "exam_name": exam_name,
                 "total_learners": 0,
-                "branch_name": branch_name,
                 "grading_type": "844" if is_844 else "cbc",
+                **heading,
             }
 
         # -------------------- 3. Subjects --------------------
@@ -1228,17 +1262,6 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
         teacher_ids = [l.teacher_id for l in lessons if l.teacher_id]
         teachers = Teacher.query.filter(Teacher.id.in_(teacher_ids)).all()
         teacher_map = {t.id: t for t in teachers}
-
-        # -------------------- 6B. Class Teacher --------------------
-        from ..utils.class_teacher import find_class_teacher_assignment
-
-        class_teacher = None
-        class_teacher_obj = find_class_teacher_assignment(branch_id, class_id, stream)
-
-        if class_teacher_obj:
-            teacher = teacher_map.get(class_teacher_obj.teacher_id) or db.session.get(Teacher, class_teacher_obj.teacher_id)
-            if teacher:
-                class_teacher = f"{teacher.title} {teacher.fullname}"
 
         # -------------------- 7. Subjects Info --------------------
         subjects_data = []
@@ -1396,20 +1419,16 @@ def build_broadsheet_data(branch_id, class_id, exam_id, stream=None):
 
         # -------------------- 10. Final Data --------------------
         return {
-            "class_name": class_name,
-            "stream": stream,
-            "exam_name": exam_name,
             "subjects": subjects_data,
             "students": students_data,
             "total_learners": len(students),
-            "class_teacher": class_teacher,
             "subject_analysis": subject_analysis,
             "subject_averages": subject_averages,
             "subject_participation": subject_participation,
             "at_risk_learners": at_risk_learners,
             "missing_marks": missing_marks_list,
-            "branch_name": branch_name,
             "grading_type": "844" if is_844 else "cbc",
+            **heading,
         }
 
     except Exception:

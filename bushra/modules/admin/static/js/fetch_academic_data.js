@@ -109,6 +109,20 @@ document.addEventListener("DOMContentLoaded", function () {
       .replace(/"/g, "&quot;");
   }
 
+  function joinGradeButton(data) {
+    return `
+      <button class="grade-card-btn join-grade-btn"
+              type="button"
+              title="Join streams into one class"
+              data-grade="${data.classId}"
+              data-grade-name="${data.gradeName}"
+              data-branch="${data.branchId}">
+        <i class="bi bi-arrows-collapse"></i>
+        <span>Join</span>
+      </button>
+    `;
+  }
+
   function splitGradeButton(data) {
     return `
       <button class="grade-card-btn split-grade-btn"
@@ -223,7 +237,7 @@ document.addEventListener("DOMContentLoaded", function () {
                               "grade",
                               actionData,
                               "",
-                              streamCount ? "" : splitGradeButton(actionData)
+                              streamCount ? joinGradeButton(actionData) : splitGradeButton(actionData)
                             )}
                         </div>
                         <div class="grade-card-body">
@@ -1073,6 +1087,91 @@ document.addEventListener("DOMContentLoaded", function () {
       pendingClassSplit = null;
       if (classSplitReloadOnClose) {
         classSplitReloadOnClose = false;
+        refreshAcademicData();
+      }
+    });
+  }
+
+  const classJoinModalEl = document.getElementById("classJoinModal");
+  const classJoinModal = classJoinModalEl
+    ? bootstrap.Modal.getOrCreateInstance(classJoinModalEl)
+    : null;
+  const classJoinTarget = document.getElementById("classJoinTarget");
+  const classJoinMessage = document.getElementById("classJoinMessage");
+  const classJoinWarning = document.getElementById("classJoinWarning");
+  const classJoinNote = document.getElementById("classJoinNote");
+  const classJoinCancel = document.getElementById("classJoinCancel");
+  const classJoinSave = document.getElementById("classJoinSave");
+  const classJoinOk = document.getElementById("classJoinOk");
+  let pendingClassJoin = null;
+  let classJoinReloadOnClose = false;
+
+  function setClassJoinMode(editing) {
+    if (classJoinWarning) classJoinWarning.classList.toggle("d-none", !editing);
+    if (classJoinNote) classJoinNote.classList.toggle("d-none", editing);
+    if (classJoinCancel) classJoinCancel.classList.toggle("d-none", !editing);
+    if (classJoinSave) {
+      classJoinSave.classList.toggle("d-none", !editing);
+      classJoinSave.disabled = false;
+      classJoinSave.innerHTML =
+        '<i class="bi bi-arrows-collapse me-1"></i>Yes, join streams';
+    }
+    if (classJoinOk) classJoinOk.classList.toggle("d-none", editing);
+  }
+
+  if (container && classJoinModal) {
+    container.addEventListener("click", function (event) {
+      const button = event.target.closest(".join-grade-btn");
+      if (!button) return;
+      pendingClassJoin = {
+        branchId: button.dataset.branch,
+        gradeId: button.dataset.grade,
+        gradeName: button.dataset.gradeName || "this class",
+      };
+      classJoinReloadOnClose = false;
+      classJoinTarget.textContent = pendingClassJoin.gradeName;
+      classJoinMessage.textContent = "";
+      setClassJoinMode(true);
+      classJoinModal.show();
+    });
+
+    classJoinSave.addEventListener("click", function () {
+      if (!pendingClassJoin || classJoinSave.disabled) return;
+      classJoinSave.disabled = true;
+      classJoinSave.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1"></span>Joining';
+      fetch("/admin/grades/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branch_id: pendingClassJoin.branchId,
+          grade_id: pendingClassJoin.gradeId,
+        }),
+      })
+        .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok) {
+            setClassJoinMode(true);
+            classJoinMessage.textContent = data.error || "The class was not joined.";
+            classJoinNote.classList.remove("d-none");
+            return;
+          }
+          classJoinReloadOnClose = true;
+          classJoinTarget.textContent = data.target || pendingClassJoin.gradeName;
+          classJoinMessage.textContent = data.message || "The class is one group again.";
+          setClassJoinMode(false);
+        })
+        .catch(() => {
+          setClassJoinMode(true);
+          classJoinMessage.textContent = "The request failed. Nothing was changed.";
+          classJoinNote.classList.remove("d-none");
+        });
+    });
+
+    classJoinModalEl.addEventListener("hidden.bs.modal", function () {
+      pendingClassJoin = null;
+      if (classJoinReloadOnClose) {
+        classJoinReloadOnClose = false;
         refreshAcademicData();
       }
     });

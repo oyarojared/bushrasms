@@ -12,6 +12,7 @@ from sqlalchemy import func
 from collections import defaultdict
 from ..utils.file_utils import preprocess_image
 from ..services.grades import filter_active_classes, is_archived_class_name, sort_grade_list
+from .promotion import not_completed_clause
 
 
 def get_first_branch_id():   
@@ -198,8 +199,13 @@ def get_branch_academic_population(branch_id: int):
             "grades": []
         }, None
 
-    # Fetch all students for the branch
-    students = Student.query.filter_by(branch_id=branch_id).all()
+    # Current class lists only. Completed learners stay on the class for
+    # their records, and they are not part of this year's headcount.
+    students = (
+        Student.query.filter_by(branch_id=branch_id)
+        .filter(not_completed_clause())
+        .all()
+    )
 
     # Fetch all class teachers for this branch. Later rows overwrite so a
     # newer assignment wins when duplicates exist for the same slot.

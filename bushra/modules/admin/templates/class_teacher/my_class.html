@@ -110,9 +110,18 @@
       <input type="hidden" name="assignment" value="{{ selected_assignment.id }}" />
       {% endif %}
       <input type="hidden" name="tab" value="results" />
+      <label for="mcExamYear">Year</label>
+      <select id="mcExamYear" name="year" onchange="this.form.submit()">
+        <option value="">Current class</option>
+        {% for year in saved_exam_years %}
+        <option value="{{ year }}" {% if record_year == year %}selected{% endif %}>
+          {{ year }}
+        </option>
+        {% endfor %}
+      </select>
       <label for="mcExamSelect">Exam</label>
       <select id="mcExamSelect" name="exam" onchange="this.form.submit()">
-        {% for exam in exams %}
+        {% for exam in result_exams %}
         <option
           value="{{ exam.id }}"
           {% if selected_exam and exam.id == selected_exam.id %}selected{% endif %}
@@ -122,6 +131,9 @@
         {% endfor %}
       </select>
     </form>
+    {% if not result_exams %}
+    <p class="mc-muted mb-0">No exams for this class in the selected year.</p>
+    {% endif %}
 
     {% set overview = exam_overview %}
     {% if overview and overview.error %}

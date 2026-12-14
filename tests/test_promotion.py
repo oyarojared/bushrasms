@@ -7,6 +7,7 @@ from ..bushra.modals.students_db import Student, StudentEnrollment, StudentSubje
 from ..bushra.modals.subjects_db import Subject, SubjectEligibility
 from ..bushra.modules.admin.routes.api import _subject_entry_students
 from ..bushra.modules.admin.routes.students import serialize_students
+from ..bushra.modules.admin.services.branches import get_branch_academic_population
 from ..bushra.modules.admin.services.leaving_certificate import is_leaving_certificate_eligible
 from ..bushra.modules.admin.services.promotion import (
     ENROLLMENT_ACTIVE,
@@ -18,9 +19,11 @@ from ..bushra.modules.admin.services.promotion import (
     class_roster,
     continuation_targets,
     cohort_for_exam,
+    exams_for_class,
     live_students_query,
     next_grade_name,
     placement_year_for_new_student,
+    streams_for_class_year,
     sync_current_enrollment,
 )
 from ..bushra.modules.admin.services.report import (
@@ -202,6 +205,11 @@ def test_repeater_stays_and_form_4_completes(db):
 
     live_form4 = [learner.id for learner in live_students_query(branch.id, form4.id).all()]
     assert live_form4 == [rising.id]
+    population, error = get_branch_academic_population(branch.id)
+    assert error is None
+    form4_card = next(row for row in population["grades"] if row["class_id"] == form4.id)
+    assert form4_card["totals"]["total"] == 1
+    assert sum(stream["total"] for stream in form4_card["streams"]) == 1
     saved_form4, _year = class_roster(branch.id, form4.id, year=2026)
     assert [learner.id for learner in saved_form4] == [graduate.id]
     assert saved_form4[0].roster_status == ENROLLMENT_COMPLETED
@@ -210,6 +218,109 @@ def test_repeater_stays_and_form_4_completes(db):
     assert historical is True
     assert [learner.id for learner in old_cohort] == [graduate.id]
     assert "completed" in serialize_students([graduate])[0]["grade_form"]
+
+
+def test_current_class_exam_list_skips_a_completed_year(db):
+    branch = _branch(db)
+    form3 = _class(db, branch, "Form 3")
+    form4 = _class(db, branch, "Form 4")
+    rising = _student(db, branch, form3, "Cate Njeri", 12)
+    graduate = _student(db, branch, form4, "Dina Wanjiku", 13)
+    subject = _subject(db, "English", "101")
+    old_exam, _paper = _mark(db, branch, form4, graduate, subject, year=2026)
+    db.session.commit()
+
+    apply_promotion(branch.id, 2026, 2027)
+    db.session.refresh(rising)
+    assert rising.class_id == form4.id
+
+    new_exam, _new_paper = _mark(
+        db, branch, form4, rising, subject, year=2027, marks=40
+    )
+    db.session.commit()
+
+    current, saved_years = exams_for_class(branch.id, form4.id)
+    assert [exam.id for exam in current] == [new_exam.id]
+    assert saved_years == [2026]
+
+    completed_year, _years = exams_for_class(branch.id, form4.id, year=2026)
+    assert [exam.id for exam in completed_year] == [old_exam.id]
+
+
+def test_saved_year_lists_the_streams_used_that_year(db):
+    branch = _branch(db)
+    form3 = _class(db, branch, "Form 3", streams=["Orange"])
+    form4 = _class(db, branch, "Form 4", streams=["North", "South"])
+    rising = _student(db, branch, form3, "Imani Kariuki", 18, stream="Orange")
+    north = _student(db, branch, form4, "Juma Otieno", 19, stream="North")
+    south = _student(db, branch, form4, "Kendi Mutiso", 20, stream="South")
+    subject = _subject(db, "Kiswahili", "102")
+    old_exam, _north_paper = _mark(
+        db, branch, form4, north, subject, year=2026, stream="North", marks=70
+    )
+    south_paper = ExamPaper(
+        exam_id=old_exam.id,
+        branch_id=branch.id,
+        class_id=form4.id,
+        stream="South",
+        subject_id=subject.id,
+        marks_out_of=100,
+    )
+    db.session.add(south_paper)
+    db.session.flush()
+    db.session.add(
+        StudentExamMark(exam_paper_id=south_paper.id, student_id=south.id, marks=61)
+    )
+    db.session.commit()
+
+    apply_promotion(branch.id, 2026, 2027)
+    form4.streams = ["Orange", "Mangoes"]
+    db.session.commit()
+    db.session.refresh(rising)
+    rising.stream = "Orange"
+    _enrollment(rising, 2027).stream = "Orange"
+    db.session.commit()
+
+    assert streams_for_class_year(branch.id, form4.id) == ["Orange", "Mangoes"]
+    assert streams_for_class_year(branch.id, form4.id, year=2026) == ["North", "South"]
+
+    north_cohort, saved = cohort_for_exam(
+        branch.id, form4.id, old_exam.id, stream="North"
+    )
+    assert saved is True
+    assert [learner.id for learner in north_cohort] == [north.id]
+    assert (
+        cohort_for_exam(branch.id, form4.id, old_exam.id, stream="Orange")[0] == []
+    )
+
+    board = build_broadsheet_data(branch.id, form4.id, old_exam.id, stream="North")
+    assert board["total_learners"] == 1
+    assert board["students"][0]["marks"][subject.id]["marks"] == 70
+
+
+def test_broadsheet_heading_names_the_sitting(db):
+    branch = _branch(db)
+    branch.motto = "Learn, Lead, Leave a Legacy"
+    branch.logo = "crest.png"
+    form4 = _class(db, branch, "Form 4", streams=["North", "South"])
+    learner = _student(db, branch, form4, "Lina Achieng", 21, stream="North")
+    subject = _subject(db, "History", "103")
+    exam, _paper = _mark(
+        db, branch, form4, learner, subject, year=2026, stream="North", marks=55
+    )
+    db.session.commit()
+
+    data = build_broadsheet_data(branch.id, form4.id, exam.id, stream="North")
+
+    assert data["branch_name"] == branch.branch_name
+    assert data["motto"] == "Learn, Lead, Leave a Legacy"
+    assert data["logo_url"] == "/admin/media/passports/crest.png"
+    assert data["exam_name"] == "End Term"
+    assert data["exam_year"] == 2026
+    assert data["exam_term"] == "I"
+    assert data["class_name"] == "Form 4"
+    assert data["stream"] == "North"
+    assert data["class_teacher"] == "Not assigned"
 
 
 def test_form_4_repeater_stays_on_the_live_list(db):

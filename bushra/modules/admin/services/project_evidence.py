@@ -496,7 +496,11 @@ def _projects_for_slot(slot):
             )
         )
     else:
-        query = query.filter(or_(CbeProject.stream.is_(None), CbeProject.stream == ""))
+        school_class = db.session.get(BranchClasses, slot["class_id"])
+        if school_class is None or _class_streams(school_class) != [""]:
+            query = query.filter(
+                or_(CbeProject.stream.is_(None), CbeProject.stream == "")
+            )
     return query
 
 

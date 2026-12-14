@@ -8,6 +8,7 @@ from ....modals.assessment_db import Exam
 from ....modals.students_db import Student
 from .. import admin_bp
 from ..services.grades import live_class_name
+from ..services.promotion import partition_class_exams
 from ..services import studs as studs_service
 from ..utils import safe_date
 from ..utils.class_teacher import (
@@ -94,6 +95,16 @@ def my_class():
     missing_phone = sum(1 for row in learner_rows if not row["parent_phone"])
 
     exams = exams_for_assignment(selected) if selected else []
+    record_year = request.args.get("year", type=int) if (request.args.get("tab") or "learners").strip().lower() == "results" else None
+    result_exams = exams
+    saved_exam_years = []
+    if selected:
+        result_exams, saved_exam_years = partition_class_exams(
+            selected.branch_id,
+            selected.class_id,
+            exams,
+            year=record_year,
+        )
     exam_id = request.args.get("exam", type=int)
     selected_exam = next((exam for exam in exams if exam.id == exam_id), None)
     if not selected_exam and exams:
@@ -134,16 +145,19 @@ def my_class():
                 performance = {
                     "error": "Could not load performance for this exam yet.",
                 }
-    elif tab == "results" and selected and selected_exam:
-        try:
-            overview = class_exam_overview(selected, selected_exam.id)
-        except Exception:
-            overview = {
-                "exam_name": selected_exam.name,
-                "subjects": [],
-                "rows": [],
-                "error": "Could not load results for this exam yet.",
-            }
+    elif tab == "results":
+        if selected_exam not in result_exams:
+            selected_exam = result_exams[0] if result_exams else None
+        if selected and selected_exam:
+            try:
+                overview = class_exam_overview(selected, selected_exam.id)
+            except Exception:
+                overview = {
+                    "exam_name": selected_exam.name,
+                    "subjects": [],
+                    "rows": [],
+                    "error": "Could not load results for this exam yet.",
+                }
 
     return render_template(
         "class_teacher/my_class.html",
@@ -154,6 +168,9 @@ def my_class():
         learner_count=len(learner_rows),
         missing_phone_count=missing_phone,
         exams=exams,
+        result_exams=result_exams,
+        saved_exam_years=saved_exam_years,
+        record_year=record_year,
         sitting_exams=sitting_exams,
         selected_exam=selected_exam,
         exam_overview=overview,

@@ -1,6 +1,7 @@
 const branchSelect = document.getElementById("results-branch");
 const gradeSelect = document.getElementById("results-grade");
 const streamSelect = document.getElementById("results-stream");
+const yearSelect = document.getElementById("results-year");
 const examSelect = document.getElementById("results-exam");
 const subjectSelect = document.getElementById("results-subject");
 
@@ -32,6 +33,7 @@ branchSelect.addEventListener("change", function () {
   gradeSelect.innerHTML = '<option value="">--Select Grade--</option>';
   streamSelect.innerHTML = '<option value="">All</option>';
   examSelect.innerHTML = '<option value="">--Select Exam--</option>';
+  yearSelect.value = "";
   subjectSelect.innerHTML = '<option value="">--Select Subject--</option>';
 
   if (!branchId) return;
@@ -43,34 +45,72 @@ branchSelect.addEventListener("change", function () {
     );
 });
 
-// When grade changes, fetch streams and exams
-gradeSelect.addEventListener("change", function () {
-  hideDownloadButton();
+function fillSavedYears(selectEl, years) {
+  const selected = selectEl.value;
+  selectEl.innerHTML = '<option value="">Current class</option>';
+  (years || []).forEach((year) => {
+    const opt = document.createElement("option");
+    opt.value = year;
+    opt.textContent = year;
+    if (String(year) === String(selected)) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+function fillStreamOptions(selectEl, streams, emptyLabel) {
+  const selected = selectEl.value;
+  selectEl.innerHTML = `<option value="">${emptyLabel}</option>`;
+  (streams || []).forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    if (name === selected) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+  if (![...selectEl.options].some((opt) => opt.value === selected)) {
+    selectEl.value = "";
+  }
+}
+
+function loadResultExams() {
   const branchId = branchSelect.value;
-  const classId = this.value;
-  streamSelect.innerHTML = '<option value="">All</option>';
+  const classId = gradeSelect.value;
   examSelect.innerHTML = '<option value="">--Select Exam--</option>';
   subjectSelect.innerHTML = '<option value="">--Select Subject--</option>';
-
-  if (!branchId || !classId) return;
-
-  // Streams are part of grade object from /api/grades
-  fetch(`/admin/api/grades/${branchId}`)
+  if (!branchId || !classId) {
+    fillSavedYears(yearSelect, []);
+    return;
+  }
+  const params = new URLSearchParams({
+    branch_id: branchId,
+    class_id: classId,
+  });
+  if (yearSelect.value) params.set("year", yearSelect.value);
+  fetch(`/admin/api/exams?${params}`)
     .then((res) => res.json())
     .then((data) => {
-      const gradeObj = data.find((g) => g.id == classId);
-      const streams = gradeObj?.streams || [];
-      populateSelect(
-        streamSelect,
-        streams.map((s) => ({ id: s, name: s })),
-        "All",
-      );
+      const exams = Array.isArray(data) ? data : data.exams || [];
+      const years = Array.isArray(data) ? [] : data.years || [];
+      const streams = Array.isArray(data) ? null : data.streams;
+      fillSavedYears(yearSelect, years);
+      if (streams) fillStreamOptions(streamSelect, streams, "All");
+      populateSelect(examSelect, exams, "--Select Exam--");
     });
+}
 
-  // Exams
-  fetch(`/admin/api/exams?branch_id=${branchId}&class_id=${classId}`)
-    .then((res) => res.json())
-    .then((data) => populateSelect(examSelect, data, "--Select Exam--"));
+// When grade changes, fetch exams for the current class.
+// Stream names arrive with that response, so a saved year can replace them.
+gradeSelect.addEventListener("change", function () {
+  hideDownloadButton();
+  streamSelect.innerHTML = '<option value="">All</option>';
+  subjectSelect.innerHTML = '<option value="">--Select Subject--</option>';
+  yearSelect.value = "";
+  loadResultExams();
+});
+
+yearSelect.addEventListener("change", function () {
+  hideDownloadButton();
+  loadResultExams();
 });
 
 streamSelect.addEventListener("change", hideDownloadButton);

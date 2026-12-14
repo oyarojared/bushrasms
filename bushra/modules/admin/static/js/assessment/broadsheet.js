@@ -1,6 +1,7 @@
 const bsBranch = document.getElementById("bs-branch");
 const bsGrade = document.getElementById("bs-grade");
 const bsStream = document.getElementById("bs-stream");
+const bsYear = document.getElementById("bs-year");
 const bsExam = document.getElementById("bs-exam");
 const bsBtn = document.getElementById("load-broadsheet");
 const bsContainer = document.getElementById("broadsheetContainer");
@@ -13,6 +14,16 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function shortTeacherName(teacher) {
+  const titles = new Set(["mr", "mrs", "ms", "miss", "dr", "prof", "rev", "sir", "madam"]);
+  const names = String(teacher || "")
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part && !titles.has(part.replace(/\./g, "").toLowerCase()));
+  if (names.length <= 2) return names.join(" ");
+  return `${names[0]} ${names[names.length - 1]}`;
 }
 
 function renderErrorState(message) {
@@ -112,11 +123,11 @@ function formatMarkValue(value) {
 
 function formatMarkCell(mark, gradingType, includeGrades = true) {
   if (!mark || mark.marks === "-") {
-    return "<td>—</td>";
+    return '<td class="bs-col-subject">—</td>';
   }
 
   const gradeHtml = includeGrades ? gradeBadge(mark.grade, gradingType) : "";
-  return `<td><span class="bs-mark-value">${escapeHtml(formatMarkValue(mark.marks))}</span>${gradeHtml}</td>`;
+  return `<td class="bs-col-subject"><span class="bs-mark-value">${escapeHtml(formatMarkValue(mark.marks))}</span>${gradeHtml}</td>`;
 }
 
 function studentMarkTotals(student, subjects) {
@@ -260,14 +271,16 @@ function renderAtRiskAlert(atRisk) {
 
 function renderBroadsheetTableGrid(students, subjects, atRisk, gradingType, includeGrades = true) {
   const headerCells = subjects
-    .map(
-      (subj) => `
-        <th>
-          ${escapeHtml(subj.name)}
-          ${subj.teacher ? `<span class="bs-teacher">${escapeHtml(subj.teacher)}</span>` : ""}
+    .map((subj) => {
+      const title = subj.teacher ? `${subj.name} — ${subj.teacher}` : subj.name;
+      const teacherLabel = shortTeacherName(subj.teacher);
+      return `
+        <th class="bs-col-subject" title="${escapeHtml(title)}">
+          <span class="bs-subject-name">${escapeHtml(subj.name)}</span>
+          ${teacherLabel ? `<span class="bs-teacher">${escapeHtml(teacherLabel)}</span>` : ""}
         </th>
-      `,
-    )
+      `;
+    })
     .join("");
 
   const bodyRows = students
@@ -280,8 +293,8 @@ function renderBroadsheetTableGrid(students, subjects, atRisk, gradingType, incl
 
       return `
         <tr class="${isAtRisk ? "bs-row-risk" : ""}">
-          <td>${escapeHtml(student.admission_number)}</td>
-          <td class="bs-col-name">${escapeHtml(student.full_name)}</td>
+          <td class="bs-col-adm">${escapeHtml(student.admission_number)}</td>
+          <td class="bs-col-name" title="${escapeHtml(student.full_name)}">${escapeHtml(student.full_name)}</td>
           ${subjectCells}
           <td>${escapeHtml(totals.total)}</td>
           <td>${escapeHtml(totals.mean)}</td>
@@ -296,8 +309,8 @@ function renderBroadsheetTableGrid(students, subjects, atRisk, gradingType, incl
     <table class="bs-table">
       <thead>
         <tr>
-          <th>Adm</th>
-          <th class="text-start">Name</th>
+          <th class="bs-col-adm">Adm</th>
+          <th class="bs-col-name text-start">Name</th>
           ${headerCells}
           <th>Total</th>
           <th>Mean</th>
@@ -370,7 +383,6 @@ function renderMissingMarks(missing) {
 
 function renderBroadsheetDocument(data, stream, includeGrades = true) {
   const gradingType = data.grading_type === "844" ? "844" : "cbc";
-  const gradingLabel = gradingType === "844" ? "8-4-4" : "CBC";
   const students = data.students || [];
   const subjects = data.subjects || [];
   const total = data.total_learners || 0;
@@ -380,18 +392,27 @@ function renderBroadsheetDocument(data, stream, includeGrades = true) {
   const averages = data.subject_averages || {};
   const missing = data.missing_marks || [];
   const gradeName = data.class_name || "";
-  const streamLabel = stream ? ` · ${stream}` : "";
+  const streamName = String(data.stream || stream || "").trim();
+  const sitting = [data.exam_year, data.exam_term ? `Term ${data.exam_term}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const logo = data.logo_url
+    ? `<img class="bs-school-logo" src="${escapeHtml(data.logo_url)}" alt="" onerror="this.remove()">`
+    : "";
 
   return `
     <div class="bs-document">
       <header class="bs-doc-header">
-        <h2 class="bs-school-name">${escapeHtml(data.branch_name || "")}</h2>
-        <p class="bs-doc-subtitle">${escapeHtml(data.exam_name || "")} · Broadsheet &amp; Analytics</p>
+        <div class="bs-masthead">
+          <div class="bs-school-logo-frame">${logo}</div>
+          <h2 class="bs-school-name">${escapeHtml(data.branch_name || "")}</h2>
+        </div>
+        <h3 class="bs-exam-title">${escapeHtml(data.exam_name || "")}</h3>
+        ${sitting ? `<p class="bs-sitting">${escapeHtml(sitting)}</p>` : ""}
         <div class="bs-doc-meta">
-          <span>Grade/Form <strong>${escapeHtml(gradeName)}${escapeHtml(streamLabel)}</strong></span>
-          <span>System <strong>${gradingLabel}</strong></span>
-          <span>Learners <strong>${total}</strong></span>
-          <span>Subjects <strong>${subjects.length}</strong></span>
+          <span>Class <strong>${escapeHtml(gradeName)}</strong></span>
+          ${streamName ? `<span>Stream <strong>${escapeHtml(streamName)}</strong></span>` : ""}
+          <span>Class teacher <strong>${escapeHtml(teacher)}</strong></span>
         </div>
       </header>
 
@@ -401,13 +422,6 @@ function renderBroadsheetDocument(data, stream, includeGrades = true) {
           <div>
             <span class="bs-stat-label">Total Learners</span>
             <span class="bs-stat-value">${total}</span>
-          </div>
-        </div>
-        <div class="bs-stat-card">
-          <span class="bs-stat-icon bs-stat-icon-success"><i class="bi bi-person-badge"></i></span>
-          <div>
-            <span class="bs-stat-label">Class Teacher</span>
-            <span class="bs-stat-value bs-stat-value-sm">${escapeHtml(teacher)}</span>
           </div>
         </div>
         <div class="bs-stat-card">
@@ -474,6 +488,98 @@ function renderSubjectPerformanceSection(subjects, subjectAnalysis, gradingType)
   `;
 }
 
+function bindTableTouchScroll(wrap) {
+  if (!wrap || wrap.dataset.panBound === "1") return;
+  wrap.dataset.panBound = "1";
+  let startX = 0;
+  let startY = 0;
+  let startLeft = 0;
+  let startTop = 0;
+  let axis = null;
+  let velocityX = 0;
+  let velocityY = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let lastTime = 0;
+  let frame = 0;
+
+  function stopGlide() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+
+  wrap.addEventListener(
+    "touchstart",
+    (event) => {
+      if (event.touches.length !== 1) return;
+      stopGlide();
+      const touch = event.touches[0];
+      startX = lastX = touch.clientX;
+      startY = lastY = touch.clientY;
+      startLeft = wrap.scrollLeft;
+      startTop = wrap.scrollTop;
+      lastTime = event.timeStamp;
+      velocityX = 0;
+      velocityY = 0;
+      axis = null;
+    },
+    { passive: true },
+  );
+
+  wrap.addEventListener(
+    "touchmove",
+    (event) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (!axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      }
+      const now = event.timeStamp;
+      const dt = now - lastTime || 16;
+      velocityX = (touch.clientX - lastX) / dt;
+      velocityY = (touch.clientY - lastY) / dt;
+      lastX = touch.clientX;
+      lastY = touch.clientY;
+      lastTime = now;
+      if (axis === "x") wrap.scrollLeft = startLeft - dx;
+      else wrap.scrollTop = startTop - dy;
+      event.preventDefault();
+    },
+    { passive: false },
+  );
+
+  wrap.addEventListener(
+    "touchend",
+    () => {
+      if (!axis) return;
+      const glideX = axis === "x";
+      let speed = glideX ? -velocityX : -velocityY;
+      stopGlide();
+      function step() {
+        speed *= 0.92;
+        if (Math.abs(speed) < 0.02) return;
+        if (glideX) wrap.scrollLeft += speed * 16;
+        else wrap.scrollTop += speed * 16;
+        frame = requestAnimationFrame(step);
+      }
+      frame = requestAnimationFrame(step);
+    },
+    { passive: true },
+  );
+
+  wrap.addEventListener(
+    "touchcancel",
+    () => {
+      axis = null;
+      stopGlide();
+    },
+    { passive: true },
+  );
+}
+
 function bindBroadsheetActions(averages, subjects, subjectAnalysis, gradingType) {
   if (atRiskToggleNeeded()) {
     document.getElementById("showMoreAtRisk")?.addEventListener("click", () => {
@@ -506,6 +612,8 @@ function bindBroadsheetActions(averages, subjects, subjectAnalysis, gradingType)
       lastBroadsheet.includeGrades,
     );
   });
+
+  bindTableTouchScroll(document.querySelector(".bs-table-wrap"));
 
   const chartCanvas = document.getElementById("subjectMeansChart");
   if (!chartCanvas || typeof Chart === "undefined") return;
@@ -670,6 +778,7 @@ bsBranch.addEventListener("change", function () {
 
   bsGrade.innerHTML = '<option value="">--Select Grade--</option>';
   bsStream.innerHTML = '<option value="">All</option>';
+  bsYear.value = "";
   bsExam.innerHTML = '<option value="">--Select Exam--</option>';
   bsContainer.innerHTML = "";
 
@@ -681,30 +790,60 @@ bsBranch.addEventListener("change", function () {
 });
 
 bsGrade.addEventListener("change", function () {
-  const branchId = bsBranch.value;
-  const classId = this.value;
-
   bsStream.innerHTML = '<option value="">All</option>';
+  bsYear.value = "";
   bsExam.innerHTML = '<option value="">--Select Exam--</option>';
   bsContainer.innerHTML = "";
+  loadBroadsheetExams();
+});
 
+function loadBroadsheetExams() {
+  const branchId = bsBranch.value;
+  const classId = bsGrade.value;
+  bsExam.innerHTML = '<option value="">--Select Exam--</option>';
   if (!branchId || !classId) return;
-
-  fetch(`/admin/api/grades/${branchId}`)
+  const params = new URLSearchParams({
+    branch_id: branchId,
+    class_id: classId,
+  });
+  if (bsYear.value) params.set("year", bsYear.value);
+  fetch(`/admin/api/exams?${params}`)
     .then((res) => res.json())
     .then((data) => {
-      const gradeObj = data.find((grade) => grade.id == classId);
-      const streams = gradeObj?.streams || [];
-      populateSelect(
-        bsStream,
-        streams.map((stream) => ({ id: stream, name: stream })),
-        streams.length ? "--Select Stream--" : "All",
-      );
+      const exams = Array.isArray(data) ? data : data.exams || [];
+      const years = Array.isArray(data) ? [] : data.years || [];
+      const streams = Array.isArray(data) ? null : data.streams;
+      const selected = bsYear.value;
+      bsYear.innerHTML = '<option value="">Current class</option>';
+      years.forEach((year) => {
+        const opt = document.createElement("option");
+        opt.value = year;
+        opt.textContent = year;
+        if (String(year) === String(selected)) opt.selected = true;
+        bsYear.appendChild(opt);
+      });
+      if (streams) {
+        const selectedStream = bsStream.value;
+        const emptyLabel = streams.length ? "--Select Stream--" : "All";
+        bsStream.innerHTML = `<option value="">${emptyLabel}</option>`;
+        streams.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          if (name === selectedStream) opt.selected = true;
+          bsStream.appendChild(opt);
+        });
+        if (![...bsStream.options].some((opt) => opt.value === selectedStream)) {
+          bsStream.value = "";
+        }
+      }
+      populateSelect(bsExam, exams, "--Select Exam--");
     });
+}
 
-  fetch(`/admin/api/exams?branch_id=${branchId}&class_id=${classId}`)
-    .then((res) => res.json())
-    .then((data) => populateSelect(bsExam, data, "--Select Exam--"));
+bsYear.addEventListener("change", function () {
+  bsContainer.innerHTML = "";
+  loadBroadsheetExams();
 });
 
 bsBtn.addEventListener("click", function () {

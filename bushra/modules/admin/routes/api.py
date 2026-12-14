@@ -34,8 +34,10 @@ from ..services.promotion import (
     cohort_for_exam,
     enrolled_students_query,
     exam_uses_saved_cohort,
+    exams_for_class,
     live_students_query,
     not_completed_clause,
+    streams_for_class_year,
 )
 from ....modals.assessment_db import (StudentExamMark, Exam, ExamPaper, GradeGradingScheme, 
                                     GradingBoundary, GradingScheme, GradingSystem)
@@ -1211,30 +1213,17 @@ def api_exams():
         return jsonify([])
 
     try:
-        query = ExamPaper.query.filter(
-            ExamPaper.branch_id == branch_id,
-            ExamPaper.class_id == class_id
-        )
-
-        # Handle stream correctly
-        # if stream in ("null", "", None):
-        #     stream = None
-
-        # if stream:
-        #     query = query.filter(ExamPaper.stream == stream)
-        # else:
-        #     query = query.filter(ExamPaper.stream.is_(None))
-
-        papers = query.all()
-        
-        exams = {}
-        for paper in papers:
-            exams[paper.exam.id] = {
-                "id": paper.exam.id,
-                "name": paper.exam.name
-            }
-
-        return jsonify(list(exams.values()))
+        year = request.args.get("year", type=int)
+        exams, saved_years = exams_for_class(branch_id, class_id, year=year)
+        streams = streams_for_class_year(branch_id, class_id, year=year)
+        return jsonify({
+            "exams": [
+                {"id": exam.id, "name": exam.name, "year": exam.year}
+                for exam in exams
+            ],
+            "years": saved_years,
+            "streams": streams,
+        })
 
     except Exception as e: 
         current_app.logger.error(f"Error loading exams: {e}", exc_info=True)
@@ -1363,7 +1352,7 @@ def api_exam_students_with_grades_all_subjects():
         is_844 = grading_type == "844"
 
         # -------------------- Students --------------------
-        students, _historical = cohort_for_exam(
+        students, historical = cohort_for_exam(
             branch_id, class_id, exam_id, stream=stream
         )
         student_ids = [s.id for s in students]
@@ -1376,27 +1365,47 @@ def api_exam_students_with_grades_all_subjects():
                 "class_name": live_class_name(class_obj.grade_form) if class_obj else "",
             })
 
-        # -------------------- Subject Allocations --------------------
-        allocations = StudentSubjectAllocation.query.filter(
-            StudentSubjectAllocation.student_id.in_(student_ids)
-        ).all()
+        # A saved year keeps its subjects on the exam papers. Completed
+        # learners no longer have a current subject list.
+        if historical:
+            papers = exam_papers_for_stream(
+                exam_id, branch_id, class_id, stream
+            )
+            subject_ids = {paper.subject_id for paper in papers}
+            allocations_by_student = {
+                student.id: [
+                    type("SubjectRow", (), {"subject_id": subject_id})()
+                    for subject_id in subject_ids
+                ]
+                for student in students
+            }
+        else:
+            allocations = StudentSubjectAllocation.query.filter(
+                StudentSubjectAllocation.student_id.in_(student_ids)
+            ).all()
 
-        allocations_by_student = {}
-        subject_ids = set()
+            allocations_by_student = {}
+            subject_ids = set()
 
-        for a in allocations:
-            allocations_by_student.setdefault(a.student_id, []).append(a)
-            subject_ids.add(a.subject_id)
+            for allocation in allocations:
+                allocations_by_student.setdefault(allocation.student_id, []).append(
+                    allocation
+                )
+                subject_ids.add(allocation.subject_id)
+
+            papers = exam_papers_for_stream(
+                exam_id, branch_id, class_id, stream, subject_ids
+            )
 
         # -------------------- Subjects --------------------
-        subjects = Subject.query.filter(Subject.id.in_(subject_ids)).all()
-        subject_map = {s.id: s for s in subjects}
+        subjects = (
+            Subject.query.filter(Subject.id.in_(subject_ids)).all()
+            if subject_ids else []
+        )
+        subject_map = {subject.id: subject for subject in subjects}
 
         # -------------------- Exam Papers --------------------
-        papers = exam_papers_for_stream(
-            exam_id, branch_id, class_id, stream, subject_ids
-        )
-        paper_map = {(p.subject_id): p for p in papers}
+        paper_map = {paper.subject_id: paper for paper in papers}
 
         # -------------------- Marks --------------------
         paper_ids = [p.id for p in papers]
@@ -1485,8 +1494,11 @@ def api_exam_students_with_grades_all_subjects():
                 }
                 subjects_data.append(subject_row)
 
+            display_stream = s.stream or ""
+            if getattr(s, "loaded_from_enrollment", False):
+                display_stream = s.roster_stream or ""
             class_teacher_record = find_class_teacher_assignment(
-                branch_id, class_id, s.stream
+                branch_id, class_id, display_stream or None
             )
             class_teacher_name = "Not assigned"
             if class_teacher_record and class_teacher_record.teacher:
@@ -1502,7 +1514,7 @@ def api_exam_students_with_grades_all_subjects():
                 "subjects": subjects_data,
                 "passport": s.passport or "default.JPG",
                 "class_teacher": class_teacher_name,
-                "stream": s.stream or "",
+                "stream": display_stream,
             }
 
             if is_844:

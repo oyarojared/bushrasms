@@ -696,6 +696,63 @@ render_flash_messages() }}
   #classSplitSave:hover {
     background: #f56868;
   }
+  #classJoinModal .class-split-dialog {
+    max-width: 420px;
+  }
+  #classJoinModal .class-delete-header {
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.85rem;
+    background: #ff7979;
+    border-bottom: 0;
+  }
+  #classJoinModal .class-delete-icon {
+    flex: 0 0 1.35rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: 0.45rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+  }
+  #classJoinModal .class-delete-title {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.15;
+    color: #fff;
+  }
+  #classJoinModal .class-delete-close {
+    opacity: 1;
+  }
+  #classJoinModal .class-delete-body {
+    padding: 0.85rem 1rem 0.7rem;
+  }
+  #classJoinModal .class-delete-target {
+    margin-bottom: 0.55rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.86rem;
+  }
+  #classJoinModal .class-delete-note {
+    margin-top: 0.15rem;
+  }
+  #classJoinModal .class-join-result {
+    margin: 0.55rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: #374151;
+    text-align: center;
+  }
+  #classJoinSave,
+  #classJoinOk {
+    background: #ff7979;
+    border: 0;
+    color: #fff;
+  }
+  #classJoinSave:hover,
+  #classJoinOk:hover {
+    background: #f56868;
+  }
   .class-rename-input:focus {
     outline: 0;
     border-color: #0d6efd;
@@ -1147,6 +1204,75 @@ render_flash_messages() }}
           type="button"
           class="btn class-delete-btn-ok d-none"
           id="classSplitOk"
+          data-bs-dismiss="modal"
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================
+     Join streams back into one class
+========================= -->
+<div
+  class="modal fade"
+  id="classJoinModal"
+  tabindex="-1"
+  aria-labelledby="classJoinTitle"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered class-split-dialog">
+    <div class="modal-content class-delete-modal is-warning">
+      <div class="class-delete-header">
+        <div class="class-delete-title-group">
+          <div class="class-delete-icon" aria-hidden="true">
+            <i class="bi bi-arrows-collapse"></i>
+          </div>
+          <h6 class="class-delete-title" id="classJoinTitle">Join streams</h6>
+        </div>
+        <button
+          type="button"
+          class="btn-close btn-close-white class-delete-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="class-delete-body">
+        <div class="class-delete-target" id="classJoinTarget"></div>
+        <div class="class-delete-note" id="classJoinWarning" role="alert">
+          <div class="class-delete-note-icon" aria-hidden="true">
+            <i class="bi bi-exclamation-triangle"></i>
+          </div>
+          <div>
+            <strong>Check this before joining.</strong>
+            <p>
+              The streams become one class. Learners stay in the class.
+              A subject keeps its teacher only when every stream already has that same teacher.
+            </p>
+          </div>
+        </div>
+        <p class="class-join-result d-none" id="classJoinNote">
+          <span id="classJoinMessage"></span>
+        </p>
+      </div>
+      <div class="class-delete-footer">
+        <button
+          type="button"
+          class="btn class-delete-btn-cancel"
+          id="classJoinCancel"
+          data-bs-dismiss="modal"
+        >
+          Cancel
+        </button>
+        <button type="button" class="btn" id="classJoinSave">
+          <i class="bi bi-arrows-collapse me-1"></i>Yes, join streams
+        </button>
+        <button
+          type="button"
+          class="btn class-delete-btn-ok d-none"
+          id="classJoinOk"
           data-bs-dismiss="modal"
         >
           OK

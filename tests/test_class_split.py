@@ -11,6 +11,7 @@ from ..bushra.modals.subjects_db import Lesson, Subject
 from ..bushra.modules.admin.services.class_split import (
     ClassSplitError,
     exam_paper_for_stream,
+    join_class,
     split_class,
 )
 from ..bushra.modules.admin.services.promotion import enrolled_students_query
@@ -311,7 +312,10 @@ def test_split_endpoint_and_later_marks_stay_on_the_original_paper(db, client):
     assert page.status_code == 200
     html = page.get_data(as_text=True)
     assert 'id="classSplitModal"' in html
+    assert 'id="classJoinModal"' in html
     assert "Split class" in html
+    assert "Yes, join streams" in html
+    assert "Check this before joining." in html
     assert "fetch_academic_data.js" in html
 
     created = client.post(
@@ -357,3 +361,194 @@ def test_split_endpoint_and_later_marks_stay_on_the_original_paper(db, client):
         for row in StudentExamMark.query.filter_by(exam_paper_id=paper.id).all()
     }
     assert marks == {amina.id: 65, baraka.id: 40}
+
+
+def test_join_clears_live_placement_and_leaves_an_unshared_subject_open(db):
+    branch = _branch(db)
+    school_class = _class(db, branch)
+    amina = _student(db, branch, school_class, "Amina Otieno", 10)
+    baraka = _student(db, branch, school_class, "Baraka Njeri", 11)
+    finished = _student(
+        db, branch, school_class, "Finished Learner", 12, status="completed"
+    )
+    _enrollment(db, amina, 2025)
+    _enrollment(db, amina, 2026)
+    _enrollment(db, baraka, 2026)
+    _enrollment(db, finished, 2026)
+    shared_teacher = _teacher(db, branch, "0710000095", "Shared Teacher")
+    east_teacher = _teacher(db, branch, "0710000096", "East Only")
+    west_teacher = _teacher(db, branch, "0710000097", "West Only")
+    math = Subject(name="Join Math", code="JMT1", category="Sciences")
+    science = Subject(name="Join Science", code="JSC1", category="Sciences")
+    db.session.add_all([math, science])
+    db.session.flush()
+    db.session.add(
+        Lesson(
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream=None,
+            subject_id=math.id,
+            teacher_id=shared_teacher.id,
+        )
+    )
+    db.session.add(
+        Lesson(
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream=None,
+            subject_id=science.id,
+            teacher_id=shared_teacher.id,
+        )
+    )
+    db.session.add(
+        ClassTeacher(
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream=None,
+            teacher_id=shared_teacher.id,
+        )
+    )
+    db.session.add(
+        RollCallMarker(
+            branch_id=branch.id,
+            class_id=school_class.id,
+            stream="",
+            teacher_id=shared_teacher.id,
+        )
+    )
+    db.session.commit()
+
+    split_class(
+        school_class,
+        "East",
+        "West",
+        [
+            {"student_id": amina.id, "stream": "East"},
+            {"student_id": baraka.id, "stream": "West"},
+        ],
+    )
+    db.session.commit()
+
+    science_lessons = Lesson.query.filter_by(
+        class_id=school_class.id, subject_id=science.id
+    ).all()
+    for lesson in science_lessons:
+        if lesson.stream == "East":
+            lesson.teacher_id = east_teacher.id
+        elif lesson.stream == "West":
+            lesson.teacher_id = west_teacher.id
+    session = RollCallSession(
+        branch_id=branch.id,
+        name="Morning",
+        sort_order=1,
+        weekdays=[0, 1, 2, 3, 4],
+    )
+    db.session.add(session)
+    exam = Exam(name="Opening", year=2026, term="I")
+    db.session.add(exam)
+    db.session.flush()
+    paper = ExamPaper(
+        exam_id=exam.id,
+        branch_id=branch.id,
+        class_id=school_class.id,
+        stream=None,
+        subject_id=math.id,
+        marks_out_of=100,
+    )
+    db.session.add(paper)
+    db.session.flush()
+    db.session.add(
+        StudentExamMark(exam_paper_id=paper.id, student_id=amina.id, marks=72)
+    )
+    register = RollCallRegister(
+        branch_id=branch.id,
+        class_id=school_class.id,
+        stream="East",
+        session_id=session.id,
+        session_name="Morning",
+        class_name="Grade 5",
+        register_date=date(2026, 3, 2),
+    )
+    db.session.add(register)
+    db.session.commit()
+
+    result = join_class(school_class)
+    db.session.commit()
+
+    assert result["open_subjects"] == 1
+    assert school_class.streams == []
+    assert amina.stream is None
+    assert baraka.stream is None
+    assert finished.stream is None
+    assert StudentEnrollment.query.filter_by(student_id=amina.id, year=2025).one().stream is None
+    assert StudentEnrollment.query.filter_by(student_id=amina.id, year=2026).one().stream is None
+    assert StudentEnrollment.query.filter_by(student_id=baraka.id, year=2026).one().stream is None
+    assert paper.stream is None
+    assert StudentExamMark.query.filter_by(exam_paper_id=paper.id).one().marks == 72
+    assert register.stream == "East"
+
+    math_lessons = Lesson.query.filter_by(class_id=school_class.id, subject_id=math.id).all()
+    assert [(row.stream, row.teacher_id) for row in math_lessons] == [
+        (None, shared_teacher.id)
+    ]
+    assert Lesson.query.filter_by(class_id=school_class.id, subject_id=science.id).count() == 0
+    assert [
+        (row.stream, row.teacher_id)
+        for row in ClassTeacher.query.filter_by(class_id=school_class.id).all()
+    ] == [(None, shared_teacher.id)]
+    assert [
+        row.stream for row in RollCallMarker.query.filter_by(class_id=school_class.id).all()
+    ] == [""]
+
+
+def test_join_rejects_a_class_without_streams(db):
+    branch = _branch(db)
+    school_class = _class(db, branch)
+    db.session.commit()
+
+    with pytest.raises(ClassSplitError, match="no streams"):
+        join_class(school_class)
+
+
+def test_join_endpoint_rejects_a_teacher_who_is_not_an_admin(db, client):
+    branch = _branch(db)
+    school_class = _class(db, branch, streams=["East", "West"])
+    amina = _student(db, branch, school_class, "Amina Otieno", 41)
+    amina.stream = "East"
+    outsider = _teacher(db, branch, "0710000098", "Outside Teacher")
+    db.session.commit()
+
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(outsider.id)
+        sess["_fresh"] = True
+    denied = client.post(
+        "/admin/grades/join",
+        json={"branch_id": branch.id, "grade_id": school_class.id},
+    )
+    assert denied.status_code == 403
+    assert amina.stream == "East"
+    assert school_class.streams == ["East", "West"]
+
+
+def test_join_endpoint_makes_the_class_one_group(db, client):
+    branch = _branch(db)
+    school_class = _class(db, branch, streams=["East", "West"])
+    amina = _student(db, branch, school_class, "Amina Otieno", 42)
+    amina.stream = "East"
+    _enrollment(db, amina, 2026, stream="East")
+    admin = _teacher(db, branch, "0710000099", "Join Admin", is_admin=True)
+    db.session.commit()
+
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(admin.id)
+        sess["_fresh"] = True
+    joined = client.post(
+        "/admin/grades/join",
+        json={"branch_id": branch.id, "grade_id": school_class.id},
+    )
+    assert joined.status_code == 200
+    db.session.refresh(amina)
+    db.session.refresh(school_class)
+    assert amina.stream is None
+    assert school_class.streams == []
+    assert StudentEnrollment.query.filter_by(student_id=amina.id, year=2026).one().stream is None

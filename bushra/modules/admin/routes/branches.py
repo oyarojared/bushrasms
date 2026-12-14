@@ -8,6 +8,7 @@ from ..forms.branches_forms import (AddBranchForm, BranchesList,
                                     ExtendedBranchForm)
 from ..services.class_split import (
     ClassSplitError,
+    join_class,
     split_block_reason,
     split_class,
     split_roster,
@@ -678,5 +679,27 @@ def split_grade():
         db.session.rollback()
         current_app.logger.exception("Failed to split class")
         return jsonify({"error": "Failed to split the class."}), 500
+
+    return jsonify(result), 200
+
+
+@admin_bp.route("/grades/join", methods=["POST"])
+@login_required
+def join_grade():
+    posted = request.get_json(silent=True) or {}
+    grade, error = _load_managed_class(posted)
+    if error:
+        return error
+
+    try:
+        result = join_class(grade)
+        db.session.commit()
+    except ClassSplitError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), exc.status
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to join class streams")
+        return jsonify({"error": "Failed to join the class."}), 500
 
     return jsonify(result), 200

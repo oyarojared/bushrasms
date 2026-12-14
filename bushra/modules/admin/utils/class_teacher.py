@@ -352,6 +352,16 @@ def class_exam_overview(assignment, exam_id):
     if not assignment or not exam_id:
         return None
     stream = (assignment.stream or "").strip() or None
+    if stream:
+        from ..services.promotion import exam_uses_saved_cohort, streams_for_class_year
+
+        exam = db.session.get(Exam, exam_id)
+        if exam_uses_saved_cohort(assignment.branch_id, assignment.class_id, exam):
+            recorded = streams_for_class_year(
+                assignment.branch_id, assignment.class_id, exam.year
+            )
+            if stream not in recorded:
+                stream = None
     data = build_broadsheet_data(
         assignment.branch_id,
         assignment.class_id,
